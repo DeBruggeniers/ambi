@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AMBI v0.5.3 | De Bruggeniers</title>
+<title>AMBI v0.5.4 | De Bruggeniers</title>
 <style>
 :root{color-scheme:light;--nav:#202c5e;--ink:#17233e;--muted:#526079;--line:#dde4ee;--bg:#f4f6fa;--teal:#12766f;--blue:#354ba0;--orange:#a74d21;--green:#227348;--red:#a1283c;--side:246px}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
@@ -153,7 +153,6 @@ button.rt-clear:disabled{opacity:.55;cursor:default}
 .rt-desktop-preview{position:sticky;top:10px}
 .rt-mobile-preview{display:none;margin-top:8px}
 .rt-preview-status{margin:5px 0 8px}
-.rt-descriptions{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .rt-matrix-hint{margin:8px 0 5px;color:var(--muted);font-size:12px}
 .rt-matrix thead th,.rt-matrix td,.rt-matrix th{padding:3px;text-align:center;font-size:11px}
 .rt-matrix th[scope="row"]{min-width:36px}
@@ -163,8 +162,16 @@ button.rt-clear:disabled{opacity:.55;cursor:default}
 .rt-partial{border:1px dashed #536fa9}
 .rt-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:1020px){.rt-layout{display:block}.rt-desktop-preview{display:none}.rt-mobile-preview{display:block}}
-@media(max-width:540px){.rt-descriptions{grid-template-columns:minmax(0,1fr)}}
 @media print{.rt-layout{display:grid}.rt-desktop-preview{display:block;position:static}.rt-mobile-preview{display:none}}
+
+.rt-chance-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));align-items:stretch}
+.rt-chance-tiles .rt-tile{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:9px 7px;min-height:62px;font-weight:550;line-height:1.35}
+.rt-chance-tiles .rt-tile strong{font-size:14px}
+.rt-effect-text{margin-top:7px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#f8fafd;font-size:13px;overflow-wrap:anywhere}
+.rt-effect-text strong{display:block;color:var(--ink);margin-bottom:2px}
+.rt-effect-text p{margin:0;color:var(--muted)}
+.rt-inline-legacy{margin-top:6px;max-width:30ch;color:var(--muted);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.rt-inline-legacy strong{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -172,7 +179,7 @@ button.rt-clear:disabled{opacity:.55;cursor:default}
 <aside>
   <div class="brand"><span class="logo" aria-hidden="true">A</span><div><strong>AMBI</strong><small>De Bruggeniers</small></div></div>
   <nav id="nav" aria-label="Onderdelen van de analyse"></nav>
-  <p class="version">AMBI v0.5.3 · lokaal prototype</p>
+  <p class="version">AMBI v0.5.4 · lokaal prototype</p>
 </aside>
 <div>
   <header class="top">
@@ -564,6 +571,13 @@ function riskTileChoice(risk,alt,field,value) {
   save();
   refreshComputed();
 }
+function selectedEffectText(matrix,criterion,value) {
+  if (!within(value,0,matrix.cells.length,true)) return '';
+  const label=value===0?'Geen effect':'Effect '+effectName(matrix,value-1);
+  const description=value===0?'':matrix.effects[criterion][value-1];
+  return '<div class="rt-effect-text"><strong>'+escape(label)+'</strong>'
+    +(value===0?'':'<p>'+riskDescription(description,'Geen beschrijving ingevuld.')+'</p>')+'</div>';
+}
 function riskTileButtons(risk,alt,field,value,preview) {
   const matrix=analysis.riskMatrix;
   const chance=field==='chance';
@@ -572,17 +586,19 @@ function riskTileButtons(risk,alt,field,value,preview) {
   const title=chance?'Kansklasse':'Effectklasse';
   const subject=chance?title:analysis.criteria[field].name;
   return '<fieldset class="rt-field" data-risk-tiles="'+field+'"><legend>'+escape(subject)+'</legend>'
-    +'<div class="rt-buttons">'+items.map(n=>{
+    +'<div class="rt-buttons '+(chance?'rt-chance-tiles':'')+'">'+items.map(n=>{
       const name=n===0?(chance?'Geen kans':'Geen effect')
         :chance?chanceName(matrix,n-1):effectName(matrix,n-1);
       const label=title+' '+n+' · '+name;
       return '<button type="button" class="rt-tile" data-action="risk-tile:'+risk+':'+alt+':'+field+':'+n+'" data-class="'+n+'" aria-pressed="'+(value===n)
-        +'" aria-label="'+escape(label)+'"><strong>'+n+'</strong><span>'+escape(name)+'</span></button>';
+        +'" aria-label="'+escape(label)+'"><strong>'+n+'</strong><span>'
+        +(chance && n>0?riskDescription(matrix.chances[n-1],name):escape(name))+'</span></button>';
     }).join('')+'</div><div class="rt-field-actions">'
     +'<button type="button" class="rt-clear" data-action="risk-tile:'+risk+':'+alt+':'+field+':empty" '+(value===null?'disabled':'')+'>Wis keuze</button>'
     +(!chance?btn('risk-preview:'+risk+':'+field,'Bekijk in matrix','rt-preview-button'):'')
     +'<span class="rt-invalid">'+riskTileWarning(value,length)+'</span>'
     +(!chance?live('rating-'+alt+'-'+risk+'-'+field,ratingResult(alt,risk,field)):'')+'</div>'
+    +(chance?'':'<div data-effect-text>'+selectedEffectText(matrix,Number(field),value)+'</div>')
     +'<div class="rt-mobile-preview" data-mobile-field="'+field+'">'+preview+'</div></fieldset>';
 }
 function riskTileWarning(value,limit) {
@@ -596,7 +612,6 @@ function riskTilePreview(risk,view) {
   const rawEffect=r.effects[view.criterion];
   const effect=within(rawEffect,0,matrix.cells.length,true)?rawEffect:null;
   const rating=riskRating(chance,effect);
-  const focus=view.mobile==='chance'?'chance':'effect';
   let message='Kies een kans- en effectklasse om de cel te zien.';
   if (chance===0 || effect===0) {
     message=rating?'Klasse 0 ligt buiten de matrix.':'Klasse 0 ligt buiten de matrix. Vul de andere klasse aan om de beoordeling af te ronden.';
@@ -605,12 +620,8 @@ function riskTilePreview(risk,view) {
   else if (rating) message='De omlijnde cel geeft de risicoklasse.';
   const intro='<h3>'+(criterion?'Risicomatrix · '+escape(criterion.name):'Risicomatrix')+'</h3>';
   if (!criterion) message='Voeg een organisatiewaarde toe om een effect te beoordelen.';
-  const classes=(criterion?['chance','effect']:['chance']).map(kind=>{
-    const value=kind==='chance'?chance:effect;
-    if (value!==null) return describeDriver({criterion:view.criterion,chance,effect},kind,focus);
-    return '<div class="risk-detail-class"><dt>'+(kind==='chance'?'Kansklasse':'Effectklasse')+'</dt><dd>Open</dd></div>';
-  }).join('');
-  return intro+'<p class="rt-preview-status">'+riskStatus(rating)+'</p><dl class="rt-descriptions">'+classes+'</dl>'
+  const position=(chance!==null?'Kans '+chance:'Kans open')+' · '+(effect!==null?'Effect '+effect:'Effect open');
+  return intro+'<p class="rt-preview-status">'+riskStatus(rating)+' <span class="rt-matrix-hint">'+position+'</span></p>'
     +'<p class="rt-matrix-hint">'+message+'</p>'+riskTileGrid(matrix,chance,effect);
 }
 function riskTileGrid(matrix,chance,effect) {
@@ -670,6 +681,8 @@ function syncRiskTileEditor(risk) {
     for (const tile of group.querySelectorAll('[data-class]')) tile.setAttribute('aria-pressed',String(value===Number(tile.dataset.class)));
     group.querySelector('.rt-clear').disabled=value===null;
     group.querySelector('.rt-invalid').textContent=riskTileWarning(value,limit);
+    const description=group.querySelector('[data-effect-text]');
+    if (description) description.innerHTML=selectedEffectText(matrix,Number(field),value);
   }
   const preview=riskTilePreview(risk,view);
   editor.querySelector('[data-risk-preview]').innerHTML=preview;
@@ -1021,6 +1034,14 @@ function ratingResult(alt,risk,effect) {
   const rating=assessedRisk(analysis.alts[alt].r[risk],risk,effect);
   return riskDetailControl(alt,effect,rating,'result',risk)+numericRiskDetail(rating);
 }
+function standardRiskText(value,kind) {
+  if (value===null) return '';
+  const chance=kind==='chance';
+  if (!Number.isInteger(value)) return '<div class="rt-inline-legacy">Decimale score · tussen twee klassen</div>';
+  if (value===0) return '<div class="rt-inline-legacy">'+(chance?'Geen kans':'Geen effect')+'</div>';
+  const description=(chance?CHANCE_PRESETS:EFFECT_PRESETS)[5][value-1];
+  return '<div class="rt-inline-legacy">'+riskDescription(description,'')+'</div>';
+}
 function riskRegister() {
   const matrix=analysis.riskMatrix;
   const headings=['Alternatief','Kans (0–5)',...analysis.criteria.map(c=>escape(c.name))];
@@ -1029,22 +1050,22 @@ function riskRegister() {
       const r=a.r[i];
       const alt=nameOf(a,j);
       const path='alts.'+j+'.r.'+i+'.';
-      const chance=input(path+'chance',r.chance,'Kans bij '+alt,0,5,true);
+      const chance=input(path+'chance',r.chance,'Kans bij '+alt,0,5,true)+live('rt-standard-'+j+'-'+i+'-chance',standardRiskText(r.chance,'chance'));
       const effects=r.effects.map((value,k)=>{
         const label=analysis.criteria[k].name+' bij '+alt;
         const field=input(path+'effects.'+k,value,label,0,5,true);
-        return field+live('rating-'+j+'-'+i+'-'+k,ratingResult(j,i,k));
+        return field+live('rt-standard-'+j+'-'+i+'-'+k,standardRiskText(value,'effect'))+live('rating-'+j+'-'+i+'-'+k,ratingResult(j,i,k));
       });
       return [escape(alt),chance,...effects];
     }),'rm-assessment')+toolbar(btn('remove-risk:'+i,'Verwijderen','danger'))+'</div>').join('');
   return card('Risicomethode',tag(matrix?'Organisatiematrix actief':'AMBI-standaard actief',matrix?'ok':'')
     +toolbar(btn('go:'+routes.matrix,'Risicomatrix instellen'))+(matrix?riskReference(matrix):''),
     matrix?'Kies per alternatief de kansklasse en per organisatiewaarde de effectklasse. AMBI leest de uitkomst direct uit de matrix. Bij geen kans of geen effect is er geen risico.'
-      :'De standaardrisicoscore is kans × effect. Laag is kleiner dan 6, middel kleiner dan 15 en hoog vanaf 15.')
+      :'De standaardrisicoscore is kans × effect. Laag is kleiner dan 6, middel kleiner dan 15 en hoog vanaf 15. De teksten bij de scores zijn standaardvoorbeelden.')
     +card('Bepalende risico’s per alternatief',live('risk-overview',riskOverview()),
       'Klik op de risicoklasse, kans of het effect om de beoordeling en klassebeschrijvingen te bekijken.')
     +card('Risicoregister',content+toolbar(btn('risk','+ Risico')),matrix && analysis.risks.length
-      ? 'Kies bij elk risico een alternatief en klik op een klassevakje. Je ziet meteen de klassebeschrijving en de positie in de matrix.' : '')
+      ? 'Kies per risico een alternatief. De kansbeschrijvingen staan in de vakjes en de gekozen effectbeschrijving staat onder elke organisatiewaarde.' : '')
     +card('Hoogste risico per criterium',live('risk',riskMatrix()));
 }
 function opportunityRegister() {
@@ -1330,6 +1351,11 @@ function refreshComputed() {
     if (key==='performance') target.innerHTML=performanceChart();
     if (key==='risk') target.innerHTML=riskMatrix();
     if (key==='risk-overview') target.innerHTML=riskOverview();
+    if (key.startsWith('rt-standard-')) {
+      const [alt,risk,field]=key.slice(12).split('-');
+      const entry=analysis.alts[alt].r[risk];
+      target.innerHTML=field==='chance'?standardRiskText(entry.chance,'chance'):standardRiskText(entry.effects[field],'effect');
+    }
     if (key.startsWith('rating-')) target.innerHTML=ratingResult(...key.slice(7).split('-').map(Number));
     if (key.startsWith('cost-')) {
       const wasOpen = target.querySelector('details')?.open;
