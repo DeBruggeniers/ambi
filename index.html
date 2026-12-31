@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AMBI v0.4 | De Bruggeniers</title>
+<title>AMBI v0.5 | De Bruggeniers</title>
 <style>
 :root{color-scheme:light;--nav:#202c5e;--ink:#17233e;--muted:#526079;--line:#dde4ee;--bg:#f4f6fa;--teal:#12766f;--blue:#354ba0;--orange:#a74d21;--green:#227348;--red:#a1283c;--side:246px}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
@@ -97,6 +97,18 @@ dialog{max-width:min(460px,calc(100vw - 28px));width:100%;border:1px solid var(-
 @media(max-width:770px){nav .nav-group{flex:none;padding-right:5px;border-right:1px solid #536491}nav .nav-group:last-child{border:0}nav .nav-group p{display:block;margin:3px 8px;font-size:11px}nav .nav-group div{display:flex;gap:3px}}
 @media(max-width:430px){.viz-signal{padding:8px;gap:0 6px}.viz-signal strong{font-size:22px}.viz-signal span{font-size:11px}.viz-signal small{font-size:10px}.viz-guide-v span{font-size:8px}.viz-chart{padding-right:7px}.viz-plot{margin-right:8px}}
 @media print{.viz-selector,.viz-segment,.viz-empty button{display:none!important}.viz-hero,.viz-grid{display:block}}
+.tag.very-low,.viz-cell.very-low,.rm-cell.very-low{background:#e2f5ee;color:#165c49}
+.tag.critical,.viz-cell.critical,.rm-cell.critical{background:#f1d8e6;color:#712049}
+.tag.neutral,.viz-cell.neutral{background:#edf1f8;color:#354565}
+.rm-cell.ok{background:#e8f5ee;color:#227348}.rm-cell.warn{background:#fff1df;color:#885117}.rm-cell.bad{background:#fcebef;color:#a1283c}
+.rm-grid td{min-width:105px;padding:5px}.rm-grid th{font-weight:680;min-width:125px}.rm-grid select{font-weight:650;font-size:13px;width:100%;padding:7px 6px}
+.rm-status{color:var(--muted);font-size:13px;margin:9px 0 0}.rm-status:empty{display:none}.rm-classes{max-width:620px}
+.rm-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.rm-descriptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.rm-description{padding:10px 0;border-top:1px solid var(--line);margin:0}.rm-description textarea{min-height:105px}
+.rm-reference td{min-width:75px;text-align:center}.rm-reference-title{margin:12px 0 3px}
+.rm-assessment select{width:clamp(126px,15vw,210px)}.rm-assessment small,.rm-pending{font-size:11px;color:var(--muted)}
+.rm-assessment [data-live^="rating-"]{margin-top:5px}
 </style>
 </head>
 <body>
@@ -104,7 +116,7 @@ dialog{max-width:min(460px,calc(100vw - 28px));width:100%;border:1px solid var(-
 <aside>
   <div class="brand"><span class="logo" aria-hidden="true">A</span><div><strong>AMBI</strong><small>De Bruggeniers</small></div></div>
   <nav id="nav" aria-label="Onderdelen van de analyse"></nav>
-  <p class="version">AMBI v0.4 · lokaal prototype</p>
+  <p class="version">AMBI v0.5 · lokaal prototype</p>
 </aside>
 <div>
   <header class="top">
@@ -120,11 +132,13 @@ dialog{max-width:min(460px,calc(100vw - 28px));width:100%;border:1px solid var(-
 </div>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <input id="import-file" type="file" accept=".json,application/json" hidden>
+<input id="matrix-file" type="file" accept=".json,application/json" hidden>
 <script>
 const example=()=>({org:'Voorbeeldorganisatie',name:'Brug De Zeepoort',question:'Welke ingreep is passend?',context:'Toenemende storingen',budget:12000000,rate:3,unc:10,criteria:['Veiligheid','Bereikbaarheid','Leefbaarheid','Duurzaamheid'].map((name,i)=>({name,generic:4,target:i<2?5:4,weight:1,min:2})),risks:['Technische storing','Langdurige stremming'],opps:['Circulair materiaalgebruik','Verbeteren fietsverbinding'],alts:[['Levensduur verlengen',3000000,430000,10],['Renoveren',8000000,200000,30],['Vervangen',15000000,150000,60]].map(([name,inv,annual,life],i)=>({name,life,p:[3+i,3+i,3+i,3+i],r:[0,1].map(()=>({chance:3-i,effects:[3,4,2,1]})),o:[0,1].map(()=>({value:2+i,feas:3})),cost:[{name:'Investering',amount:inv,start:0,end:0,interval:1},{name:'Onderhoud en exploitatie',amount:annual,start:1,end:life,interval:1}]})),decision:'',reason:''});
-const sections = ['Vraagstuk','Organisatie','Alternatieven','Prestaties','Risico’s','Kosten','Kansen','Overzicht','Afweging','Besluit'];
-const navigationGroups = {0:'Voorbereiden',3:'Beoordelen',7:'Analyseren',9:'Besluitvorming'};
-const sectionIcons = [2,1,3,4,5,6,7,0,8,9];
+const routes = {question:0, organization:1, matrix:2, alternatives:3, performance:4, risks:5, costs:6, opportunities:7, overview:8, tradeoff:9, decision:10};
+const sections = ['Vraagstuk','Organisatie','Risicomatrix','Alternatieven','Prestaties','Risico’s','Kosten','Kansen','Overzicht','Afweging','Besluit'];
+const navigationGroups = {[routes.question]:'Voorbereiden',[routes.performance]:'Beoordelen',[routes.overview]:'Analyseren',[routes.decision]:'Besluitvorming'};
+const sectionIcons = [2,1,10,3,4,5,6,7,0,8,9];
 const icons = [
   'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   'M3 21h18 M5 21V7l7-4 7 4v14 M9 10h1m4 0h1m-6 4h1m4 0h1m-6 7v-3h4v3',
@@ -135,7 +149,8 @@ const icons = [
   'M19 5a8 8 0 1 0 0 14 M3 10h12 M3 14h11',
   'M12 2v3M4 5l2 2m14-2-2 2 M9 19h6m-5 3h4 M9 16c0-2-3-3-3-6a6 6 0 0 1 12 0c0 3-3 4-3 6',
   'M3 4v16h18 M7 15v2m4-7v7m4-4v4m4-10v10',
-  'M21 11v9H3V4h13 M8 11l4 4 9-10'
+  'M21 11v9H3V4h13 M8 11l4 4 9-10',
+  'M4 4h16v16H4z M4 9h16 M4 15h16 M9 4v16 M15 4v16'
 ];
 const palette = ['#12766f','#ab5024','#465dac','#884c94','#976700','#42733f'];
 const dataKey = 'ambi03';
@@ -161,6 +176,284 @@ const numeric = (value,min,max,integer=false) => value === null || within(value,
 const strings = values => Array.isArray(values) && values.every(value=>typeof value==='string');
 const aligned = (values, rows, valid) => Array.isArray(values) && values.length===rows.length && values.every(valid);
 
+// Class descriptions from the De Bruggeniers risk matrix builder.
+const CHANCE_PRESETS={
+  3:[
+    'Onwaarschijnlijk\n< 1× per 10 jaar',
+    'Mogelijk\n1× per 1–10 jaar',
+    'Waarschijnlijk\n≥ 1× per jaar'
+  ],
+  4:[
+    'Zeer onwaarschijnlijk\n< 1× per 20 jaar',
+    'Onwaarschijnlijk\n1× per 5–20 jaar',
+    'Waarschijnlijk\n1× per 1–5 jaar',
+    'Zeer waarschijnlijk\n≥ 1× per jaar'
+  ],
+  5:[
+    'Zeer onwaarschijnlijk\n< 1× per 30 jaar',
+    'Onwaarschijnlijk\n1× per 10–30 jaar',
+    'Mogelijk\n1× per 2–10 jaar',
+    'Waarschijnlijk\n1× per 1–2 jaar',
+    'Zeer waarschijnlijk\n≥ 1× per jaar'
+  ],
+  6:[
+    'Zeer onwaarschijnlijk\n< 1× per 30 jaar',
+    'Onwaarschijnlijk\n1× per 10–30 jaar',
+    'Mogelijk\n1× per 5–10 jaar',
+    'Waarschijnlijk\n1× per 1–5 jaar',
+    'Zeer waarschijnlijk\n1–3× per jaar',
+    'Vrijwel zeker\n> 3× per jaar'
+  ],
+  7:[
+    'Zeer laag\n< 1× per 30 jaar',
+    'Laag\n1× per 10–30 jaar',
+    'Beperkt\n1× per 5–10 jaar',
+    'Middel\n1× per 2–5 jaar',
+    'Hoog\n1× per 1–2 jaar',
+    'Zeer hoog\n1–3× per jaar',
+    'Vrijwel zeker\n> 3× per jaar'
+  ]
+};
+
+const EFFECT_PRESETS={
+  3:[
+    'Klein\nGeen of beperkt negatief effect',
+    'Matig\nDuidelijk negatief effect, merkbare gevolgen',
+    'Ernstig\nGroot negatief effect, ernstige gevolgen'
+  ],
+  4:[
+    'Verwaarloosbaar\nGeen of nauwelijks merkbaar negatief effect',
+    'Klein\nLicht negatief effect, beperkte gevolgen',
+    'Behoorlijk\nGroot negatief effect, serieuze gevolgen',
+    'Ernstig\nZeer groot negatief effect, ernstige gevolgen'
+  ],
+  5:[
+    'Verwaarloosbaar\nGeen of nauwelijks merkbaar negatief effect',
+    'Klein\nLicht negatief effect, beperkte gevolgen',
+    'Matig\nDuidelijk negatief effect, merkbare gevolgen',
+    'Behoorlijk\nGroot negatief effect, serieuze gevolgen',
+    'Ernstig\nZeer groot negatief effect, ernstige gevolgen'
+  ],
+  6:[
+    'Verwaarloosbaar\nGeen of nauwelijks merkbaar negatief effect',
+    'Klein\nLicht negatief effect, beperkte gevolgen',
+    'Matig\nDuidelijk negatief effect, merkbare gevolgen',
+    'Behoorlijk\nGroot negatief effect, serieuze gevolgen',
+    'Ernstig\nZeer groot negatief effect, ernstige gevolgen',
+    'Zeer ernstig\nZeer ernstige of mogelijk onomkeerbare gevolgen'
+  ],
+  7:[
+    'Zeer klein\nGeen of nauwelijks merkbaar negatief effect',
+    'Klein\nLicht negatief effect, beperkte gevolgen',
+    'Beperkt\nDuidelijk negatief effect, maar goed beheersbare gevolgen',
+    'Matig\nDuidelijk negatief effect, merkbare gevolgen',
+    'Behoorlijk\nGroot negatief effect, serieuze gevolgen',
+    'Ernstig\nZeer groot negatief effect, ernstige gevolgen',
+    'Catastrofaal\nExtreme en/of onomkeerbare gevolgen'
+  ]
+};
+const riskLevels = Object.fromEntries([
+  ['none','Geen risico','neutral',0],
+  ['very-low','Zeer laag','very-low',1],
+  ['low','Laag','ok',2],
+  ['medium','Middel','warn',3],
+  ['high','Hoog','bad',4],
+  ['very-high','Zeer hoog','critical',5]
+].map(([id,label,style,rank])=>[id,{id,label,style,rank}]));
+const editableRiskLevels = Object.values(riskLevels).filter(level=>level.rank>0);
+
+function validMatrix(matrix,criteria) {
+  return matrix && within(matrix.chances?.length,3,7,true) && strings(matrix.chances)
+    && Array.isArray(matrix.cells) && within(matrix.cells.length,3,7,true)
+    && matrix.cells.every(row=>aligned(row,matrix.chances,id=>editableRiskLevels.some(level=>level.id===id)))
+    && aligned(matrix.effects,criteria,column=>strings(column) && column.length===matrix.cells.length);
+}
+function riskRating(chance,effect,matrix=analysis.riskMatrix) {
+  if (!finite(chance) || !finite(effect)) return null;
+  if (!matrix) {
+    const score=chance*effect;
+    return {...riskLevels[score>=15?'high':score>=6?'medium':'low'],score};
+  }
+  if (!within(chance,0,matrix.chances.length,true) || !within(effect,0,matrix.cells.length,true)) return null;
+  return chance===0 || effect===0 ? riskLevels.none : riskLevels[matrix.cells[effect-1][chance-1]];
+}
+function worstRisk(ratings) {
+  const available=ratings.filter(Boolean);
+  if (!available.length) return null;
+  const worst=available.reduce((a,b)=>a.rank>b.rank || (a.rank===b.rank && (a.score??0)>=(b.score??0)) ? a : b);
+  return {...worst,incomplete:available.length<ratings.length || available.some(r=>r.incomplete)};
+}
+function suggestMatrix(effectCount,chanceCount,existing) {
+  const defaultLevel=(e,c)=>{
+    if (!existing && effectCount===5 && chanceCount===5) return riskRating(c+1,e+1,null).id;
+    const relative=(e+c)/(effectCount+chanceCount-2);
+    return editableRiskLevels[Math.min(4,Math.floor(relative*5))].id;
+  };
+  return {
+    chances:CHANCE_PRESETS[chanceCount].map((value,i)=>existing?.chances[i]??value),
+    effects:analysis.criteria.map((_,k)=>EFFECT_PRESETS[effectCount].map((value,i)=>existing?.effects[k]?.[i]??value)),
+    cells:Array.from({length:effectCount},(_,e)=>Array.from({length:chanceCount},(_,c)=>existing?.cells[e]?.[c]??defaultLevel(e,c)))
+  };
+}
+const normalizeDescription = value => value.replace(/\\n/g,'\n');
+const firstLine = (value,fallback) => normalizeDescription(value).split('\n')[0].trim() || fallback;
+const riskDescription = (value,fallback) => escape(normalizeDescription(value).trim()||fallback).replace(/\n/g,'<br>');
+const chanceName = (matrix,index) => firstLine(matrix.chances[index],'Kansklasse '+(index+1));
+const effectName = (matrix,index) => firstLine(EFFECT_PRESETS[matrix.cells.length][index],'Effectklasse '+(index+1));
+const riskLegend = () => '<div class="rm-legend">'+editableRiskLevels.map(r=>tag(r.label,r.style)).join('')+'</div>';
+const numericRiskDetail = r => r && finite(r.score)?' <small>'+number(r.score,Number.isInteger(r.score)?0:2)+'</small>':'';
+const riskPending = r => r?.incomplete?' <small class="rm-pending">Deels open</small>':'';
+const matrixState = () => matrixDraft ??= (analysis.riskMatrix ? structuredClone(analysis.riskMatrix) : suggestMatrix(5,5));
+const matrixFile = document.querySelector('#matrix-file');
+let matrixDraft = null;
+let matrixMessage = '';
+
+function matrixBuilder() {
+  const draft=matrixState();
+  const options = count => [3,4,5,6,7].map(n=>'<option '+(n===count?'selected':'')+'>'+n+'</option>').join('');
+  const dimensions = '<div class="fields rm-classes"><div><label for="rm-effect-count">Aantal effectklassen</label><select id="rm-effect-count" data-matrix-size="effects">'
+    +options(draft.cells.length)+'</select></div><div><label for="rm-chance-count">Aantal kansklassen</label><select id="rm-chance-count" data-matrix-size="chances">'
+    +options(draft.chances.length)+'</select></div></div>';
+  const buttons = toolbar(btn('matrix-apply','Matrix toepassen','primary')+btn('matrix-import','JSON importeren')+btn('matrix-export','Matrix exporteren'));
+  const intro = card('Matrix voor deze analyse',tag(analysis.riskMatrix?'Organisatiematrix actief':'AMBI-standaard actief',analysis.riskMatrix?'ok':'')
+    +'<p class="rm-status" role="status">'+escape(matrixMessage)+'</p>'+dimensions+buttons,
+    'Kies de klassen, beschrijf wat ze betekenen en bepaal de kleur per combinatie. Kies Matrix toepassen om de wijzigingen te gebruiken in deze analyse.');
+  const headers=['Effect ↓ / kans →',...draft.chances.map((_,i)=>'<span data-matrix-heading="'+i+'">'+(i+1)+' · '+escape(chanceName(draft,i))+'</span>')];
+  const rows=draft.cells.map((row,e)=>[number(e+1)+' · '+escape(effectName(draft,e)),...row.map((id,c)=>
+    '<select data-matrix-cell="'+e+':'+c+'" class="rm-cell '+riskLevels[id].style+'" aria-label="Risicoklasse bij effect '+(e+1)+' en kans '+(c+1)+'">'
+    +editableRiskLevels.map(r=>'<option value="'+r.id+'" '+(r.id===id?'selected':'')+'>'+r.label+'</option>').join('')+'</select>'
+  )]).reverse();
+  const grid=card('Risicoklasse per combinatie',table(headers,rows,'rm-grid')+riskLegend(),
+    'Geef elke combinatie een risicoklasse. De zwaarste gevonden klasse telt mee in het overzicht.');
+  const descriptors = (rows,prefix) => '<div class="rm-descriptions">'+rows.map((entry,i)=>{
+    const id=prefix+':'+i;
+    const heading=prefix==='chances'?'Kansklasse '+(i+1):'Effectklasse '+(i+1);
+    return '<div><label for="'+id+'">'+heading+'</label><textarea id="'+id+'" data-matrix-description="'+id+'">'+escape(normalizeDescription(entry))+'</textarea></div>';
+  }).join('')+'</div>';
+  const descriptions=card('Klassen beschrijven','<details class="rm-description" open><summary>Kansklassen</summary>'+descriptors(draft.chances,'chances')+'</details>'
+    +analysis.criteria.map((c,i)=>'<details class="rm-description"><summary>Effectklassen · '+escape(c.name)+'</summary>'+descriptors(draft.effects[i],'effects:'+i)+'</details>').join('')
+    +(analysis.criteria.length?'':'<p class="sub">Voeg organisatiewaarden toe bij Organisatie om de effecten per waarde te beschrijven.</p>'),
+    'De beschrijvingen staan bij Beoordelen → Risico’s, zodat iedereen dezelfde klassen kan gebruiken.');
+  return intro+grid+descriptions;
+}
+
+function readMatrixBackup(json) {
+  const config=json?.format==='risicomatrix-backup' && json.schemaVersion===1?json.configuration:json;
+  if (!config || !strings(config.values) || !within(config.effectCount,3,7,true) || !within(config.chanceCount,3,7,true)
+      || !strings(config.chanceDescriptions) || config.chanceDescriptions.length!==config.chanceCount
+      || !Array.isArray(config.riskMatrix) || config.riskMatrix.length!==config.effectCount
+      || !config.effectDescriptions || typeof config.effectDescriptions!=='object') throw new Error('Ongeldige matrix');
+  const key=name=>name.trim().toLocaleLowerCase('nl-NL');
+  const map=new Map();
+  for (const name of config.values) {
+    const descriptions=Object.hasOwn(config.effectDescriptions,name)?config.effectDescriptions[name]:null;
+    if (!key(name) || map.has(key(name)) || !strings(descriptions) || descriptions.length!==config.effectCount) throw new Error('Ongeldige waarden');
+    map.set(key(name),descriptions.map(normalizeDescription));
+  }
+  const matches=analysis.criteria.filter(c=>map.has(key(c.name))).length;
+  const imported={
+    chances:config.chanceDescriptions.map(normalizeDescription),
+    cells:config.riskMatrix,
+    effects:analysis.criteria.map(c=>[...(map.get(key(c.name)) ?? EFFECT_PRESETS[config.effectCount])])
+  };
+  if (!validMatrix(imported,analysis.criteria)) throw new Error('Ongeldige matrix');
+  return {imported,matches};
+}
+function exportMatrix() {
+  const draft=matrixState();
+  const values=analysis.criteria.map(c=>c.name.trim());
+  if (!within(values.length,1,10,true) || values.some(v=>!v) || new Set(values.map(v=>v.toLocaleLowerCase('nl-NL'))).size!==values.length) {
+    matrixMessage='Gebruik één tot tien organisatiewaarden met unieke namen om naar het JSON-formaat van de risicomatrixbouwer te exporteren.';
+    return render();
+  }
+  downloadJson('risicomatrix.json',{format:'risicomatrix-backup',schemaVersion:1,configuration:{
+    valueCount:values.length,values,effectCount:draft.cells.length,chanceCount:draft.chances.length,
+    effectDescriptions:Object.fromEntries(values.map((v,i)=>[v,draft.effects[i]])),chanceDescriptions:draft.chances,riskMatrix:draft.cells
+  }});
+}
+function classInput(path,value,label,descriptions,prefix) {
+  const count=descriptions.length;
+  const valid=value===null || within(value,0,count,true);
+  return '<select data-path="'+path+'" data-risk-choice aria-label="'+escape(label)+'"><option value="" '+(value===null?'selected':'')+'>Kies klasse</option>'
+    +(!valid?'<option value="" selected disabled>Herbeoordelen ('+number(value,Number.isInteger(value)?0:2)+')</option>':'')
+    +'<option value="0" '+(value===0?'selected':'')+'>Geen '+prefix+'</option>'
+    +descriptions.map((desc,i)=>'<option value="'+(i+1)+'" '+(value===i+1?'selected':'')+'>'
+      +(i+1)+' · '+escape(firstLine(desc,prefix+'klasse '+(i+1)))+'</option>').join('')+'</select>';
+}
+function riskReference(matrix) {
+  const chanceClasses=matrix.chances.map((desc,i)=>[number(i+1),riskDescription(desc,'Kansklasse '+(i+1))]);
+  const effectClasses=matrix.effects.map((descs,k)=>'<details><summary>Effectklassen · '+escape(analysis.criteria[k].name)+'</summary>'
+    +table(['Klasse','Beschrijving'],descs.map((desc,i)=>[number(i+1),riskDescription(desc,effectName(matrix,i))]))+'</details>').join('');
+  return '<details><summary>Klassen en risicomatrix bekijken</summary>'+table(['Effect ↓ / kans →',...matrix.chances.map((_,i)=>number(i+1))],
+    matrix.cells.map((row,i)=>[number(i+1),...row.map(id=>tag(riskLevels[id].label,riskLevels[id].style))]).reverse(),'rm-reference')
+    +'<h3 class="rm-reference-title">Kansklassen</h3>'+table(['Klasse','Beschrijving'],chanceClasses)+effectClasses+'</details>';
+}
+function openApplyMatrix() {
+  const draft=matrixState();
+  const changes=analysis.alts.flatMap(a=>a.r).some(r=>r.chance!==null || r.effects.some(finite));
+  if (!changes) return applyMatrix();
+  const invalid=analysis.alts.flatMap(a=>a.r).reduce((sum,r)=>sum
+    +Number(finite(r.chance) && !within(r.chance,0,draft.chances.length,true))
+    +r.effects.filter(v=>finite(v) && !within(v,0,draft.cells.length,true)).length,0);
+  openDialog('Matrix toepassen','<p>AMBI berekent de risicoklassen opnieuw. Bestaande gehele klassen binnen het bereik behouden hun nummer. Controleer of dat nummer volgens de nieuwe beschrijving nog klopt.</p>'
+    +(invalid?'<p>'+invalid+' '+(invalid===1?'invoerwaarde vraagt':'invoerwaarden vragen')+' om herbeoordeling door het gewijzigde bereik of een decimale score.</p>':'')
+    +toolbar(btn('matrix-confirm','Matrix toepassen','primary')),'Annuleren');
+}
+function applyMatrix() {
+  analysis.riskMatrix=structuredClone(matrixState());
+  matrixMessage='Matrix toegepast. De nieuwe risicoklassen zijn actief bij Risico’s en Afweging.';
+  if (dialog.open) dialog.close();
+  render();
+}
+matrixFile.addEventListener('change',async ()=>{
+  const file=matrixFile.files[0];
+  matrixFile.value='';
+  if (!file) return;
+  const currentAnalysis=analysis;
+  try {
+    const parsed=JSON.parse(await file.text());
+    if (analysis!==currentAnalysis) return;
+    const {imported,matches}=readMatrixBackup(parsed);
+    matrixDraft=imported;
+    const total=analysis.criteria.length;
+    matrixMessage='Matrix als concept geïmporteerd. Effectbeschrijvingen gekoppeld aan '+matches+' van '+total+' organisatiewaarden op basis van naam. '
+      +(matches<total?'Overige waarden kregen standaardbeschrijvingen. ':'')+'Kies Matrix toepassen om deze versie te gebruiken.';
+  } catch {
+    if (analysis!==currentAnalysis) return;
+    matrixMessage='Importeren lukt alleen met een geldig JSON-matrixbestand uit de risicomatrixbouwer.';
+  }
+  if (tab===routes.matrix) render();
+});
+function handleMatrixChange(target) {
+  const draft=matrixState();
+  if (target.dataset.matrixSize) {
+    const count=Number(target.value);
+    const effects=target.dataset.matrixSize==='effects'?count:draft.cells.length;
+    const chances=target.dataset.matrixSize==='chances'?count:draft.chances.length;
+    matrixDraft=suggestMatrix(effects,chances,draft);
+    matrixMessage='Afmetingen aangepast in het concept. Controleer de klassen en pas de matrix toe.';
+    render();
+  }
+  matrixMessage='Concept aangepast. Kies Matrix toepassen om de wijzigingen te gebruiken.';
+  const status=main.querySelector('.rm-status');
+  if (status) status.textContent=matrixMessage;
+  if (target.dataset.matrixCell) {
+    const [e,c]=target.dataset.matrixCell.split(':').map(Number);
+    draft.cells[e][c]=target.value;
+    target.className='rm-cell '+riskLevels[target.value].style;
+  }
+  if (target.dataset.matrixDescription) {
+    const [area,index,effect]=target.dataset.matrixDescription.split(':');
+    if (area==='chances') {
+      draft.chances[index]=target.value;
+      const heading=main.querySelector('[data-matrix-heading="'+index+'"]');
+      if (heading) heading.textContent=(Number(index)+1)+' · '+chanceName(draft,Number(index));
+    } else {
+      draft.effects[index][effect]=target.value;
+    }
+  }
+}
+
 function validAnalysis(s) {
   return s && ['org','name','question','context','decision','reason'].every(key=>typeof s[key]==='string')
     && numeric(s.budget,0,1e12) && within(s.rate,0,30) && within(s.unc,0,100)
@@ -170,11 +463,12 @@ function validAnalysis(s) {
     && Array.isArray(s.alts) && s.alts.length>0 && s.alts.every(a=>a && typeof a.name==='string'
       && numeric(a.life,1,200,true)
       && aligned(a.p,s.criteria,v=>numeric(v,1,5))
-      && aligned(a.r,s.risks,r=>r && numeric(r.chance,0,5) && aligned(r.effects,s.criteria,v=>numeric(v,0,5)))
+      && aligned(a.r,s.risks,r=>r && numeric(r.chance,0,s.riskMatrix?7:5) && aligned(r.effects,s.criteria,v=>numeric(v,0,s.riskMatrix?7:5)))
       && aligned(a.o,s.opps,o=>o && numeric(o.value,1,5) && numeric(o.feas,1,5))
       && Array.isArray(a.cost) && a.cost.every(c=>c && typeof c.name==='string'
         && numeric(c.amount,-1e12,1e12) && within(c.start,0,200,true)
         && within(c.end,0,200,true) && within(c.interval,1,200,true)))
+    && (s.riskMatrix===undefined || validMatrix(s.riskMatrix,s.criteria))
     && (s.decision==='' || s.alts.some((_,i)=>s.decision===String(i)));
 }
 try {
@@ -196,7 +490,6 @@ function save() {
 }
 const nameOf = (a,i) => a.name.trim() || 'Alternatief '+(i+1);
 const colorOf = i => palette[i%palette.length];
-const classification = n => n===null ? ['Onvolledig',''] : n>=15 ? ['Hoog','bad'] : n>=6 ? ['Middel','warn'] : ['Laag','ok'];
 const tag = (label,style='') => '<span class="tag '+style+'">'+escape(label)+'</span>';
 const dot = i => '<i class="dot" style="--accent:'+colorOf(i)+'" aria-hidden="true"></i>';
 const lineIcon = i => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[i]+'"/></svg>';
@@ -207,11 +500,8 @@ function metrics(a) {
   const score = weight && a.p.every(finite) ? criteria.reduce((sum,c,i)=>sum+c.weight*a.p[i],0)/weight : null;
   const incompletePerformance = !criteria.length || !a.p.every(finite);
   const failed = criteria.filter((c,i)=>finite(a.p[i]) && a.p[i]<c.min).length;
-  const risks = criteria.map((_,i)=>{
-    if (!a.r.length || a.r.some(r=>!finite(r.chance)||!finite(r.effects[i]))) return null;
-    return Math.max(...a.r.map(r=>r.chance*r.effects[i]));
-  });
-  const highest = risks.length && risks.every(finite) ? Math.max(...risks) : null;
+  const risks = criteria.map((_,i)=>worstRisk(a.r.map(r=>riskRating(r.chance,r.effects[i]))));
+  const highest = worstRisk(risks);
   const investmentRows = a.cost.filter(c=>c.start===0);
   const investment = a.cost.length && investmentRows.every(c=>finite(c.amount)) ? investmentRows.reduce((sum,c)=>sum+c.amount,0) : null;
   const budget = investment===null || analysis.budget===null ? null : investment<=analysis.budget;
@@ -244,7 +534,7 @@ const colNames = () => analysis.alts.map((a,i)=>dot(i)+escape(nameOf(a,i)));
 const minimum = m => m.failed ? tag(number(m.failed)+' onder minimum','bad')
   : m.incompletePerformance ? tag('Onvolledig') : tag('Voldoet','ok');
 const budgetStatus = m => m.budget===null ? tag('Onvolledig') : m.budget ? tag('Binnen budget','ok') : tag('Boven budget','bad');
-const riskStatus = n => tag(...classification(n));
+const riskStatus = r => r?tag(r.label,r.style)+riskPending(r):tag('Onvolledig');
 
 function comparison() {
   const results = analysis.alts.map(metrics);
@@ -292,7 +582,7 @@ function performanceChart() {
 function riskMatrix() {
   const results = analysis.alts.map(metrics);
   return analysis.criteria.length ? table(['Criterium',...colNames()],analysis.criteria.map((c,i)=>
-    [escape(c.name),...results.map(m=>riskStatus(m.risks[i])+(finite(m.risks[i])?' <small>'+number(m.risks[i],1)+'</small>':''))]),'matrix')
+    [escape(c.name),...results.map(m=>riskStatus(m.risks[i])+numericRiskDetail(m.risks[i]))]),'matrix')
     : '<p class="sub">Voeg waarden toe bij Organisatie.</p>';
 }
 const live = (id,body) => '<div data-live="'+id+'">'+body+'</div>';
@@ -333,27 +623,46 @@ function performance() {
   'Scoor elk alternatief van 1 tot 5. De ambitie en het minimum komen uit het organisatieprofiel.')
     +card('Prestaties per criterium',live('performance',performanceChart()),'De verticale markering geeft de ambitie voor dit vraagstuk aan.');
 }
-function register(kind) {
-  const risk = kind==='risk';
-  const items = risk?analysis.risks:analysis.opps;
-  const itemKey = risk?'risks':'opps';
-  const itemLabel = risk?'Risico':'Kans';
-  const cols = risk?['Alternatief','Kans (0–5)',...analysis.criteria.map(c=>escape(c.name))]:['Alternatief','Potentiële waarde (1–5)','Haalbaarheid (1–5)'];
-  const registers = items.map((item,i)=>'<div class="register">'+field(itemKey+'.'+i,item,itemLabel+' '+(i+1))
-    +table(cols,analysis.alts.map((a,j)=>{
-      const path = 'alts.'+j+(risk?'.r.':'.o.')+i+'.';
-      const alt = nameOf(a,j);
-      const fields = risk
-        ? [input(path+'chance',a.r[i].chance,'Kans bij '+alt,0,5,true),...a.r[i].effects.map((v,k)=>
-            input(path+'effects.'+k,v,analysis.criteria[k].name+' bij '+alt,0,5,true))]
-        : [input(path+'value',a.o[i].value,'Potentiële waarde bij '+alt,1,5,true),
-            input(path+'feas',a.o[i].feas,'Haalbaarheid bij '+alt,1,5,true)];
-      return [escape(alt),...fields];
-    }))+toolbar(btn('remove-'+kind+':'+i,'Verwijderen','danger'))+'</div>').join('');
-  return card(risk?'Risicoregister':'Kansenregister',registers+toolbar(btn(kind,'+ '+itemLabel)),risk
-    ? 'Scoor per alternatief de kans en per criterium het effect (0–5). De risicoscore is kans × effect. Laag is kleiner dan 6, middel kleiner dan 15 en hoog vanaf 15.'
-    : 'In de afweging tellen kansen mee met een waarde van ten minste 4 en een haalbaarheid van ten minste 3.')
-    +(risk?card('Hoogste risico per criterium',live('risk',riskMatrix())):'');
+function ratingResult(alt,risk,effect) {
+  const values=analysis.alts[alt].r[risk];
+  const rating=riskRating(values.chance,values.effects[effect]);
+  return riskStatus(rating)+numericRiskDetail(rating);
+}
+function riskRegister() {
+  const matrix=analysis.riskMatrix;
+  const headings=['Alternatief',matrix?'Kansklasse':'Kans (0–5)',...analysis.criteria.map(c=>escape(c.name))];
+  const content=analysis.risks.map((name,i)=>'<div class="register">'+field('risks.'+i,name,'Risico '+(i+1))
+    +table(headings,analysis.alts.map((a,j)=>{
+      const r=a.r[i];
+      const alt=nameOf(a,j);
+      const path='alts.'+j+'.r.'+i+'.';
+      const chance=matrix?classInput(path+'chance',r.chance,'Kans bij '+alt,matrix.chances,'kans')
+        :input(path+'chance',r.chance,'Kans bij '+alt,0,5,true);
+      const effects=r.effects.map((value,k)=>{
+        const label=analysis.criteria[k].name+' bij '+alt;
+        const field=matrix?classInput(path+'effects.'+k,value,label,matrix.effects[k],'effect')
+          :input(path+'effects.'+k,value,label,0,5,true);
+        return field+live('rating-'+j+'-'+i+'-'+k,ratingResult(j,i,k));
+      });
+      return [escape(alt),chance,...effects];
+    }),'rm-assessment')+toolbar(btn('remove-risk:'+i,'Verwijderen','danger'))+'</div>').join('');
+  return card('Risicomethode',tag(matrix?'Organisatiematrix actief':'AMBI-standaard actief',matrix?'ok':'')
+    +toolbar(btn('go:'+routes.matrix,'Risicomatrix instellen'))+(matrix?riskReference(matrix):''),
+    matrix?'Kies per alternatief de kansklasse en per organisatiewaarde de effectklasse. AMBI leest de uitkomst direct uit de matrix. Bij geen kans of geen effect is er geen risico.'
+      :'De standaardrisicoscore is kans × effect. Laag is kleiner dan 6, middel kleiner dan 15 en hoog vanaf 15.')
+    +card('Risicoregister',content+toolbar(btn('risk','+ Risico')))
+    +card('Hoogste risico per criterium',live('risk',riskMatrix()));
+}
+function opportunityRegister() {
+  const content=analysis.opps.map((item,i)=>'<div class="register">'+field('opps.'+i,item,'Kans '+(i+1))
+    +table(['Alternatief','Potentiële waarde (1–5)','Haalbaarheid (1–5)'],analysis.alts.map((a,j)=>{
+      const path='alts.'+j+'.o.'+i+'.';
+      const alt=nameOf(a,j);
+      return [escape(alt),input(path+'value',a.o[i].value,'Potentiële waarde bij '+alt,1,5,true),
+        input(path+'feas',a.o[i].feas,'Haalbaarheid bij '+alt,1,5,true)];
+    }))+toolbar(btn('remove-opp:'+i,'Verwijderen','danger'))+'</div>').join('');
+  return card('Kansenregister',content+toolbar(btn('opp','+ Kans')),
+    'In de afweging tellen kansen mee met een waarde van ten minste 4 en een haalbaarheid van ten minste 3.');
 }
 function costs() {
   const parameters = card('Rekenparameters','<div class="fields">'+field('rate',analysis.rate,'Discontovoet (%)',0,30)
@@ -393,11 +702,11 @@ function lens(results) {
   const ready = results.filter(m=>m.budget!==null && !m.incompletePerformance);
   const knownExceptions = results.filter(m=>m.budget===false || m.failed>0).length;
   const open = results.length-ready.length;
-  const high = results.filter(m=>m.highest>=15).length;
+  const high = results.filter(m=>m.highest?.rank>=4).length;
   const signals = [
     [results.length,'Alternatieven', 'In de vergelijking'],
     [knownExceptions,'Randvoorwaarde overschreden','Budget of prestatieminimum'],
-    [high,'Alternatieven met hoog risico','Hoogste score ≥ 15'],
+    [high,'Alternatieven met hoog risico',analysis.riskMatrix?'Hoog of zeer hoog volgens matrix':'Hoogste score ≥ 15'],
     [open,'Randvoorwaarden nog open','Budgettoets of prestaties onvolledig']
   ];
   return '<div class="viz-dashboard viz-signals">'+signals.map(([value,label,hint],i)=>'<div class="viz-signal" data-tone="'+i+'"><strong>'+value+'</strong><span>'+label+'</span><small>'+hint+'</small></div>').join('')+'</div>';
@@ -421,7 +730,7 @@ function scatter(results) {
     +'<div class="viz-segment" role="group" aria-label="Kostenmaatstaf">'
     +'<button data-action="plot:annual" aria-pressed="'+(metric==='annual')+'">Jaarkosten</button>'
     +'<button data-action="plot:investment" aria-pressed="'+(metric==='investment')+'">Investering</button></div></div>';
-  if (!points.length) return heading+insufficient('Vul prestaties en kosten in om alternatieven in de grafiek te plaatsen.',3,'Naar prestaties');
+  if (!points.length) return heading+insufficient('Vul prestaties en kosten in om alternatieven in de grafiek te plaatsen.',routes.performance,'Naar prestaties');
   const scale = scaleBounds([...points.map(p=>p.amount),...(limit===null?[]:[limit])]);
   const peerGroups = new Map();
   for (const point of points) {
@@ -473,7 +782,7 @@ function visualTable(title,rows) {
   return table([title,...analysis.alts.map((a,i)=>'<span '+dataVariant(i)+'>'+vizLabel(i)+escape(nameOf(a,i))+'</span>')],rows,'viz-table');
 }
 function performanceGaps() {
-  if (!analysis.criteria.length) return insufficient('Leg criteria en ambities vast bij Organisatie.',1,'Naar organisatie');
+  if (!analysis.criteria.length) return insufficient('Leg criteria en ambities vast bij Organisatie.',routes.organization,'Naar organisatie');
   return visualTable('Criterium',analysis.criteria.map((c,k)=>[
     escape(c.name)+'<small>Ambitie '+number(c.target,1)+' · minimum '+number(c.min,1)+'</small>',
     ...analysis.alts.map((a,i)=>{
@@ -485,17 +794,17 @@ function performanceGaps() {
   ]));
 }
 function riskHeatmap(results) {
-  if (!analysis.risks.length || !analysis.criteria.length) return insufficient('Voeg risico’s en hun effecten toe om de verschillen zichtbaar te maken.',4,'Naar risico’s');
+  if (!analysis.risks.length || !analysis.criteria.length) return insufficient('Voeg risico’s en hun effecten toe om de verschillen zichtbaar te maken.',routes.risks,'Naar risico’s');
   return visualTable('Criterium',analysis.criteria.map((c,k)=>[escape(c.name),...results.map((m,i)=>{
-    const value=m.risks[k];
-    const [label,style]=classification(value);
-    return '<div '+dataVariant(i)+' class="viz-cell '+(style||'open')+'">'+(value===null?missing:'<strong>'+number(value,Number.isInteger(value)?0:1)+'</strong><small>'+label+'</small>')+'</div>';
+    const rating=m.risks[k];
+    const body=rating?'<strong>'+rating.label+'</strong>'+numericRiskDetail(rating)+riskPending(rating):missing;
+    return '<div '+dataVariant(i)+' class="viz-cell '+(rating?.style||'open')+'">'+body+'</div>';
   })]));
 }
 function budgetChart(results) {
   const limit=analysis.budget;
   const amounts=results.map(m=>m.investment).filter(finite);
-  if (!amounts.length) return insufficient('Vul kostenposten in om de investeringen te vergelijken.',5,'Naar kosten');
+  if (!amounts.length) return insufficient('Vul kostenposten in om de investeringen te vergelijken.',routes.costs,'Naar kosten');
   const scale=scaleBounds([...amounts,...(limit===null?[]:[limit])]);
   const baseline=scale.position(0);
   return '<p class="viz-caption">'+(limit===null?'Stel bij Vraagstuk een budget in voor de budgettoets.':'Stippellijn op '+money(limit)+' investeringsbudget.')+'</p>'
@@ -510,7 +819,7 @@ function budgetChart(results) {
     }).join('');
 }
 function opportunityChart() {
-  if (!analysis.opps.length) return insufficient('Leg kansen vast en beoordeel hun waarde en haalbaarheid.',6,'Naar kansen');
+  if (!analysis.opps.length) return insufficient('Leg kansen vast en beoordeel hun waarde en haalbaarheid.',routes.opportunities,'Naar kansen');
   return analysis.alts.map((a,i)=>{
     const {promising,remaining,total}=opportunityProfile(a);
     const assessed=(total-remaining-promising.length)/total*100;
@@ -527,7 +836,7 @@ function tradeoff() {
       '<button data-action="focus:'+i+'" aria-pressed="'+(i===focusedVariant)+'">'+vizLabel(i)+escape(nameOf(a,i))+'</button>').join('')+'</div>'
     +'<div class="viz-hero"><section id="viz-scatter">'+scatter(results)+'</section><section id="viz-focus" class="viz-focus" aria-live="polite">'+variantFocus(results)+'</section></div>'
     +'<div class="viz-grid">'+card('Prestaties tegenover ambitie',performanceGaps(),'Per criterium zie je de score, het verschil met de ambitie en eventuele onderschrijding van het minimum.')
-    +card('Risico per criterium',riskHeatmap(results),'Hoogste kans × effect per criterium. Laag &lt; 6, middel &lt; 15, hoog ≥ 15.')
+    +card('Risico per criterium',riskHeatmap(results),analysis.riskMatrix?'Zwaarste risicoklasse per criterium volgens de actieve organisatiematrix.':'Hoogste kans × effect per criterium. Laag &lt; 6, middel &lt; 15, hoog ≥ 15.')
     +card('Investering tegenover budget',budgetChart(results),'De budgettoets gebruikt alleen bedragen in jaar 0.')
     +card('Kansen met potentieel',opportunityChart(),'Waarde ≥ 4 en haalbaarheid ≥ 3. De balk toont kansen met potentieel, overige beoordeelde kansen en open beoordelingen.')+'</div>'
     +'<section><details class="viz-numbers"><summary>Volledige cijfertabel</summary>'+comparison()+'</details></section></div>';
@@ -550,11 +859,12 @@ const views = [
     +card('Vraagstuk',field('name',analysis.name,'Naam van de analyse')+area('question',analysis.question,'Besluitvraag')
     +area('context',analysis.context,'Context en randvoorwaarden')+field('budget',analysis.budget,'Investeringsbudget voor jaar 0 (€)',0,1e12,true)),
   organization,
+  matrixBuilder,
   alternatives,
   performance,
-  ()=>register('risk'),
+  riskRegister,
   costs,
-  ()=>register('opp'),
+  opportunityRegister,
   ()=> lens(analysisScores())+variantCards()+card('PRKK in één overzicht',comparison()),
   tradeoff,
   decision
@@ -574,10 +884,10 @@ function render() {
     +escape(profile.trim().split(/\s+/).slice(0,2).map(word=>word.charAt(0)).join('').toUpperCase()||'•')
     +'</span>'+escape(profile||'Profiel');
   const title = analysis.name.trim()||'Analyse zonder naam';
-  main.innerHTML = '<div class="heading"><div><h1>'+escape(tab===7?title:sections[tab])+'</h1>'
-    +'<p>'+escape((tab===7||tab===8)&&analysis.question.trim()?analysis.question:title)+'</p></div>'
-    +(tab===7?btn('go-afweging','Naar afweging','primary'):tab===8?btn('go-besluit','Besluit vastleggen','primary'):'')+'</div>'
-    +views[tab]()+toolbar((tab>0?btn('prev','Vorige'):'')+(tab<9?btn('next','Volgende'):''));
+  main.innerHTML = '<div class="heading"><div><h1>'+escape(tab===routes.overview?title:sections[tab])+'</h1>'
+    +'<p>'+escape((tab===routes.overview||tab===routes.tradeoff)&&analysis.question.trim()?analysis.question:title)+'</p></div>'
+    +(tab===routes.overview?btn('go-afweging','Naar afweging','primary'):tab===routes.tradeoff?btn('go-besluit','Besluit vastleggen','primary'):'')+'</div>'
+    +views[tab]()+toolbar((tab>0?btn('prev','Vorige'):'')+(tab<routes.decision?btn('next','Volgende'):''));
   highlightVariant();
   save();
 }
@@ -586,8 +896,12 @@ const newAlternative = (name='Nieuw alternatief') => ({name,life:null,p:analysis
   r:analysis.risks.map(()=>({chance:null,effects:analysis.criteria.map(()=>null)})),
   o:analysis.opps.map(()=>({value:null,feas:null})),cost:[]});
 function clearAnalysis() {
+  const riskMatrix=analysis.riskMatrix;
+  matrixDraft=null;
+  matrixMessage='';
   analysis = {org:analysis.org,name:'',question:'',context:'',budget:null,rate:analysis.rate,unc:analysis.unc,
     criteria:analysis.criteria.map(c=>({...c})),risks:[],opps:[],alts:[],decision:'',reason:''};
+  if (riskMatrix) analysis.riskMatrix=structuredClone(riskMatrix);
   analysis.alts.push(newAlternative('Alternatief A'),newAlternative('Alternatief B'));
 }
 function openDialog(title,body,close='Sluiten') {
@@ -597,17 +911,17 @@ function openDialog(title,body,close='Sluiten') {
 function requestReplace(mode) {
   const texts = {
     example:['Voorbeeld laden','Het voorbeeld vervangt de huidige analyse in deze browser.','Voorbeeld laden'],
-    blank:['Nieuwe analyse','De huidige invoer wordt vervangen. Het organisatieprofiel en de rekenparameters gaan mee.','Nieuwe analyse maken'],
+    blank:['Nieuwe analyse','De huidige invoer wordt vervangen. Het organisatieprofiel, de actieve risicomatrix en de rekenparameters gaan mee.','Nieuwe analyse maken'],
     import:['Analyse importeren','Het gekozen bestand vervangt de huidige analyse in deze browser.','Importeren']
   };
   const [title,body,label] = texts[mode];
   openDialog(title,'<p>'+body+'</p>'+toolbar(btn('export','Huidige analyse exporteren')+btn('confirm-'+mode,label,'primary')),'Annuleren');
 }
-function download() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(analysis,null,2)],{type:'application/json'}));
+function downloadJson(filename,data) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'AMBI-analyse.json';
+  link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();
@@ -620,6 +934,7 @@ function refreshComputed() {
     if (key==='ambition') target.innerHTML=ambitionChart();
     if (key==='performance') target.innerHTML=performanceChart();
     if (key==='risk') target.innerHTML=riskMatrix();
+    if (key.startsWith('rating-')) target.innerHTML=ratingResult(...key.slice(7).split('-').map(Number));
     if (key.startsWith('cost-')) {
       const wasOpen = target.querySelector('details')?.open;
       target.innerHTML='<p></p>'+investmentSummary(Number(key.slice(5)));
@@ -630,11 +945,13 @@ function refreshComputed() {
 }
 document.addEventListener('change',event=>{
   const target = event.target;
+  if (target.dataset.matrixSize || target.dataset.matrixCell || target.dataset.matrixDescription) return handleMatrixChange(target);
   const path = target.dataset.path;
   if (!path) return;
   const keys = path.split('.');
   const container = keys.slice(0,-1).reduce((obj,key)=>obj[key],analysis);
   let value = target.value;
+  if (target.hasAttribute('data-risk-choice')) value=value===''?null:Number(value);
   if (target.type==='number') {
     if (target.validity.badInput) {
       target.value=container[keys.at(-1)] ?? '';
@@ -662,12 +979,13 @@ upload.addEventListener('change',async ()=>{
     requestReplace('import');
   } catch {
     stagedImport = null;
-    openDialog('Importeren niet gelukt','<p>Kies een geldig JSON-exportbestand uit AMBI v0.2, v0.3 of v0.4.</p>');
+    openDialog('Importeren niet gelukt','<p>Kies een geldig JSON-exportbestand uit AMBI v0.2 tot en met v0.5.</p>');
   }
 });
 function updateModel(action,i,j) {
   if (action==='criterion') {
     analysis.criteria.push({name:'Nieuw criterium',generic:3,target:3,weight:1,min:1});
+    for (const matrix of [analysis.riskMatrix,matrixDraft].filter(Boolean)) matrix.effects.push([...EFFECT_PRESETS[matrix.cells.length]]);
     for (const a of analysis.alts) {
       a.p.push(null);
       a.r.forEach(r=>r.effects.push(null));
@@ -675,6 +993,7 @@ function updateModel(action,i,j) {
   }
   if (action==='remove-criterion') {
     analysis.criteria.splice(i,1);
+    for (const matrix of [analysis.riskMatrix,matrixDraft].filter(Boolean)) matrix.effects.splice(i,1);
     for (const a of analysis.alts) {
       a.p.splice(i,1);
       a.r.forEach(r=>r.effects.splice(i,1));
@@ -736,8 +1055,12 @@ document.addEventListener('click',event=>{
       document.querySelector('[data-action="plot:'+plotCost+'"]').focus({preventScroll:true});
       return;
     }
-    case 'go-afweging': return navigate(8);
-    case 'go-besluit': return navigate(9);
+    case 'go-afweging': return navigate(routes.tradeoff);
+    case 'go-besluit': return navigate(routes.decision);
+    case 'matrix-import': return matrixFile.click();
+    case 'matrix-export': return exportMatrix();
+    case 'matrix-apply': return openApplyMatrix();
+    case 'matrix-confirm': return applyMatrix();
     case 'prev': return navigate(tab-1);
     case 'next': return navigate(tab+1);
     case 'files': return openDialog('Analysebestand',toolbar(btn('blank','Nieuwe analyse','primary')+btn('import','JSON importeren')
@@ -750,7 +1073,7 @@ document.addEventListener('click',event=>{
       dialog.close();
       return render();
     case 'close': return dialog.close();
-    case 'export': return download();
+    case 'export': return downloadJson('AMBI-analyse.json',analysis);
     case 'import': return upload.click();
     case 'print':
       dialog.close();
@@ -760,6 +1083,8 @@ document.addEventListener('click',event=>{
     case 'example': return requestReplace(action);
     case 'confirm-example':
       analysis={...example(),demo:true};
+      matrixDraft=null;
+      matrixMessage='';
       focusedVariant=0;
       dialog.close();
       return navigate(0);
@@ -771,6 +1096,8 @@ document.addEventListener('click',event=>{
     case 'confirm-import':
       if (!stagedImport) return;
       analysis=stagedImport;
+      matrixDraft=null;
+      matrixMessage='';
       focusedVariant=0;
       stagedImport=null;
       dialog.close();
