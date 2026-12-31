@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AMBI v0.5 | De Bruggeniers</title>
+<title>AMBI v0.5.1 | De Bruggeniers</title>
 <style>
 :root{color-scheme:light;--nav:#202c5e;--ink:#17233e;--muted:#526079;--line:#dde4ee;--bg:#f4f6fa;--teal:#12766f;--blue:#354ba0;--orange:#a74d21;--green:#227348;--red:#a1283c;--side:246px}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
@@ -116,7 +116,7 @@ dialog{max-width:min(460px,calc(100vw - 28px));width:100%;border:1px solid var(-
 <aside>
   <div class="brand"><span class="logo" aria-hidden="true">A</span><div><strong>AMBI</strong><small>De Bruggeniers</small></div></div>
   <nav id="nav" aria-label="Onderdelen van de analyse"></nav>
-  <p class="version">AMBI v0.5 · lokaal prototype</p>
+  <p class="version">AMBI v0.5.1 · lokaal prototype</p>
 </aside>
 <div>
   <header class="top">
@@ -134,7 +134,7 @@ dialog{max-width:min(460px,calc(100vw - 28px));width:100%;border:1px solid var(-
 <input id="import-file" type="file" accept=".json,application/json" hidden>
 <input id="matrix-file" type="file" accept=".json,application/json" hidden>
 <script>
-const example=()=>({org:'Voorbeeldorganisatie',name:'Brug De Zeepoort',question:'Welke ingreep is passend?',context:'Toenemende storingen',budget:12000000,rate:3,unc:10,criteria:['Veiligheid','Bereikbaarheid','Leefbaarheid','Duurzaamheid'].map((name,i)=>({name,generic:4,target:i<2?5:4,weight:1,min:2})),risks:['Technische storing','Langdurige stremming'],opps:['Circulair materiaalgebruik','Verbeteren fietsverbinding'],alts:[['Levensduur verlengen',3000000,430000,10],['Renoveren',8000000,200000,30],['Vervangen',15000000,150000,60]].map(([name,inv,annual,life],i)=>({name,life,p:[3+i,3+i,3+i,3+i],r:[0,1].map(()=>({chance:3-i,effects:[3,4,2,1]})),o:[0,1].map(()=>({value:2+i,feas:3})),cost:[{name:'Investering',amount:inv,start:0,end:0,interval:1},{name:'Onderhoud en exploitatie',amount:annual,start:1,end:life,interval:1}]})),decision:'',reason:''});
+const baseExample=()=>({org:'Voorbeeldorganisatie',name:'Brug De Zeepoort',question:'Welke ingreep is passend?',context:'Toenemende storingen',budget:12000000,rate:3,unc:10,criteria:['Veiligheid','Bereikbaarheid','Leefbaarheid','Duurzaamheid'].map((name,i)=>({name,generic:4,target:i<2?5:4,weight:1,min:2})),risks:['Technische storing','Langdurige stremming'],opps:['Circulair materiaalgebruik','Verbeteren fietsverbinding'],alts:[['Levensduur verlengen',3000000,430000,10],['Renoveren',8000000,200000,30],['Vervangen',15000000,150000,60]].map(([name,inv,annual,life],i)=>({name,life,p:[3+i,3+i,3+i,3+i],r:[0,1].map(()=>({chance:3-i,effects:[3,4,2,1]})),o:[0,1].map(()=>({value:2+i,feas:3})),cost:[{name:'Investering',amount:inv,start:0,end:0,interval:1},{name:'Onderhoud en exploitatie',amount:annual,start:1,end:life,interval:1}]})),decision:'',reason:''});
 const routes = {question:0, organization:1, matrix:2, alternatives:3, performance:4, risks:5, costs:6, opportunities:7, overview:8, tradeoff:9, decision:10};
 const sections = ['Vraagstuk','Organisatie','Risicomatrix','Alternatieven','Prestaties','Risico’s','Kosten','Kansen','Overzicht','Afweging','Besluit'];
 const navigationGroups = {[routes.question]:'Voorbereiden',[routes.performance]:'Beoordelen',[routes.overview]:'Analyseren',[routes.decision]:'Besluitvorming'};
@@ -158,10 +158,10 @@ const localProfileKey = 'ambi03-profile';
 const main = document.querySelector('#main');
 const dialog = document.querySelector('#dialog');
 const upload = document.querySelector('#import-file');
-let tab = 0;
+let tab = window.location.hash === '#afweging' ? routes.tradeoff : routes.question;
 let plotCost = 'annual';
 let focusedVariant = 0;
-let analysis = example();
+let analysis;
 let profile = '';
 let storageAvailable = true;
 let pendingRefresh = false;
@@ -337,7 +337,7 @@ function matrixBuilder() {
   return intro+grid+descriptions;
 }
 
-function readMatrixBackup(json) {
+function readMatrixBackup(json,criteria=analysis.criteria) {
   const config=json?.format==='risicomatrix-backup' && json.schemaVersion===1?json.configuration:json;
   if (!config || !strings(config.values) || !within(config.effectCount,3,7,true) || !within(config.chanceCount,3,7,true)
       || !strings(config.chanceDescriptions) || config.chanceDescriptions.length!==config.chanceCount
@@ -350,13 +350,13 @@ function readMatrixBackup(json) {
     if (!key(name) || map.has(key(name)) || !strings(descriptions) || descriptions.length!==config.effectCount) throw new Error('Ongeldige waarden');
     map.set(key(name),descriptions.map(normalizeDescription));
   }
-  const matches=analysis.criteria.filter(c=>map.has(key(c.name))).length;
+  const matches=criteria.filter(c=>map.has(key(c.name))).length;
   const imported={
     chances:config.chanceDescriptions.map(normalizeDescription),
     cells:config.riskMatrix,
-    effects:analysis.criteria.map(c=>[...(map.get(key(c.name)) ?? EFFECT_PRESETS[config.effectCount])])
+    effects:criteria.map(c=>[...(map.get(key(c.name)) ?? EFFECT_PRESETS[config.effectCount])])
   };
-  if (!validMatrix(imported,analysis.criteria)) throw new Error('Ongeldige matrix');
+  if (!validMatrix(imported,criteria)) throw new Error('Ongeldige matrix');
   return {imported,matches};
 }
 function exportMatrix() {
@@ -471,12 +471,102 @@ function validAnalysis(s) {
     && (s.riskMatrix===undefined || validMatrix(s.riskMatrix,s.criteria))
     && (s.decision==='' || s.alts.some((_,i)=>s.decision===String(i)));
 }
+// Published config.js from DeBruggeniers/Risicomatrix_bouwen, blob da44f12ec3bd4283f2c6ffa6f623121da66d4f31.
+const zeepoortMatrixSource = {
+  "effectCount": 5,
+  "chanceCount": 5,
+  "chanceDescriptions": [
+    "Zeer onwaarschijnlijk\n< 1× per 30 jaar",
+    "Onwaarschijnlijk\n1× per 10–30 jaar",
+    "Mogelijk\n1× per 2–10 jaar",
+    "Waarschijnlijk\n1× per 1–2 jaar",
+    "Zeer waarschijnlijk\n> 1× per jaar"
+  ],
+  "riskMatrix": [
+    [
+      "very-low",
+      "very-low",
+      "very-low",
+      "low",
+      "low"
+    ],
+    [
+      "very-low",
+      "very-low",
+      "low",
+      "low",
+      "medium"
+    ],
+    [
+      "very-low",
+      "low",
+      "low",
+      "medium",
+      "high"
+    ],
+    [
+      "low",
+      "medium",
+      "medium",
+      "high",
+      "very-high"
+    ],
+    [
+      "medium",
+      "high",
+      "high",
+      "very-high",
+      "very-high"
+    ]
+  ],
+  "values": [
+    "Veiligheid",
+    "Bereikbaarheid",
+    "Leefbaarheid"
+  ],
+  "effectDescriptions": {
+    "Veiligheid": [
+      "Geen letsel. Geen merkbare beperking voor gebruikers van de openbare ruimte. Effecten zijn direct herstelbaar zonder aanvullende maatregelen.",
+      "Licht letsel mogelijk zonder medische behandeling. Beperkte hinder voor een klein aantal gebruikers. Herstel is eenvoudig en op korte termijn uitvoerbaar.",
+      "Letsel waarvoor medische behandeling noodzakelijk is. Effect treft meerdere gebruikers of een duidelijk afgebakend gebied. Herstel vraagt gerichte maatregelen en inzet van middelen.",
+      "Ernstig letsel of meerdere gewonden. Een gebied of voorziening is gedurende langere tijd niet of beperkt bruikbaar. Herstel vraagt omvangrijke maatregelen en aanzienlijke inzet van middelen.",
+      "Blijvend letsel en/of overlijden van één of meerdere personen. Langdurige maatschappelijke ontwrichting of verlies van functionaliteit van de openbare ruimte."
+    ],
+    "Bereikbaarheid": [
+      "Wegen: Nauwelijks merkbare verkeershinder. Klein aantal weggebruikers ondervindt hooguit geringe vertraging; geen afsluiting of omleiding.\nVaarwegen: Geen tot zeer korte stremming of lichte hinder. Richtwaarde: <2 uur stremming of beperkte wachttijd, geen structureel effect op vaarroutes",
+      "Wegen: Tijdelijke, beperkte verkeershinder. Een relatief klein aantal weggebruikers ondervindt enige vertraging; de weg blijft grotendeels beschikbaar.\nVaarwegen: Tijdelijke stremming met merkbare impact. Richtwaarde: 2-24 uur stremming. Er is een alternatief, maar met extra reistijd of beperkingen",
+      "Wegen: Duidelijke verkeershinder voor een grotere groep weggebruikers. Gedeeltelijke afsluiting of omleiding met merkbare extra reistijd gedurende een beperkte periode.\nVaarwegen: Langdurige stremming met grote impact. Richtwaarde: 1-7 dagen stremming. Alternatieven zijn beperkt of zorgen voor aanzienlijke omvaart/vertraging",
+      "Wegen: Aanzienlijke verkeershinder voor veel weggebruikers. Een belangrijke verbinding is gedeeltelijk of volledig gestremd; omleidingen veroorzaken forse extra reistijd.\nBelangrijke verbindingen voor hulpdiensten en/of OV ervaren merkbare vertraging.\nVaarwegen: Zeer langdurige of volledige uitval. Richtwaarde >7 dagen stremming of herhaald uitvalspatroon.  Netwerkfunctie valt (deels) weg.",
+      "Wegen: Zeer grote verkeershinder voor een groot aantal weggebruikers. Een belangrijke valt langdurig uit, met grote omrijafstanden, forse vertragingen en beperkte alternatieven.  \nBelangrijke verbindingen voor hulpdiensten en/of OV vallen uit of ervaren forse vertraging.\nVaarwegen: Extreem langdurige of volledige uitval. Netwerkfunctie valt (deels) weg. / Catastrofale en zeer langdurige uitval van de vaarwegfunctie. Richtwaarde >6 maanden stremming of herhaald uitvalspatroon."
+    ],
+    "Leefbaarheid": [
+      "Geen merkbare aantasting van leefkwaliteit",
+      "Beperkte en tijdelijke hinder voor de leefkwaliteit",
+      "Merkbare hinder met beperkte maar voelbare impact op leefkwaliteit",
+      "Aanhoudende en duidelijke overlast, bijvoorbeeld geluid, trillingen, luchtkwaliteit of beleving",
+      "Structurele aantasting van leefkwaliteit met duidelijke gezondheids- of welzijnseffecten / Grootschalige en langdurige aantasting van woon-, werk- en leefklimaat"
+    ]
+  }
+};
+function example() {
+  const demo = baseExample();
+  return {...demo,demo:true,riskMatrix:readMatrixBackup(zeepoortMatrixSource,demo.criteria).imported};
+}
+function loadAnalysis(data) {
+  const base = baseExample();
+  const keys = Object.keys(base);
+  const untouched = data.demo!==false
+    && Object.keys(data).every(key=>key==='demo' || keys.includes(key))
+    && keys.every(key=>JSON.stringify(data[key])===JSON.stringify(base[key]));
+  return untouched?example():data;
+}
+analysis = example();
 try {
   profile = localStorage.getItem(localProfileKey) || '';
   const saved = localStorage.getItem(dataKey) || localStorage.getItem('ambi02');
   if (saved) {
     const parsed = JSON.parse(saved);
-    if (validAnalysis(parsed)) analysis = parsed;
+    if (validAnalysis(parsed)) analysis = loadAnalysis(parsed);
   }
 } catch { storageAvailable = false; }
 
@@ -979,7 +1069,7 @@ upload.addEventListener('change',async ()=>{
     requestReplace('import');
   } catch {
     stagedImport = null;
-    openDialog('Importeren niet gelukt','<p>Kies een geldig JSON-exportbestand uit AMBI v0.2 tot en met v0.5.</p>');
+    openDialog('Importeren niet gelukt','<p>Kies een geldig JSON-exportbestand uit AMBI v0.2 of nieuwer.</p>');
   }
 });
 function updateModel(action,i,j) {
@@ -1082,12 +1172,12 @@ document.addEventListener('click',event=>{
     case 'blank':
     case 'example': return requestReplace(action);
     case 'confirm-example':
-      analysis={...example(),demo:true};
+      analysis=example();
       matrixDraft=null;
       matrixMessage='';
       focusedVariant=0;
       dialog.close();
-      return navigate(0);
+      return navigate(routes.tradeoff);
     case 'confirm-blank':
       clearAnalysis();
       dialog.close();
