@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AMBI v0.3 | De Bruggeniers</title>
+<title>AMBI v0.4 | De Bruggeniers</title>
 <style>
 :root{color-scheme:light;--nav:#202c5e;--ink:#17233e;--muted:#526079;--line:#dde4ee;--bg:#f4f6fa;--teal:#12766f;--blue:#354ba0;--orange:#a74d21;--green:#227348;--red:#a1283c;--side:246px}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
@@ -25,6 +25,78 @@ dialog{max-width:min(460px,calc(100vw - 28px));width:100%;border:1px solid var(-
 @media(max-width:770px){.shell{display:block}aside{min-height:0;max-height:none;position:static;padding:11px}.brand{padding-bottom:7px}.brand strong{font-size:16px}nav{display:flex;overflow:auto;gap:5px}nav p,.version{display:none}nav button{width:auto;white-space:nowrap}.top{flex-wrap:wrap}.grid,.fields{grid-template-columns:1fr}.heading{align-items:start}.trail{display:none}}
 @media(max-width:480px){main{padding:16px 10px}.heading{flex-direction:column}.top{padding:8px 10px}.status{white-space:normal}}
 @media print{body{background:white}.shell{display:block}aside,.top,.toolbar,dialog,.heading button{display:none!important}main{padding:0}.grid{display:block}.grid>section{margin-bottom:12px}section,.variant{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+.viz-dashboard{--viz-board:#f8fafd;--viz-rail:#e7edf5;--viz-selection:#eaf1ff}
+.viz-signals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:17px}
+.viz-signal{background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 10px}
+.viz-signal strong{font-size:29px;font-weight:750;line-height:1;letter-spacing:-.04em;grid-row:span 2;color:var(--nav)}
+.viz-signal[data-tone="1"] strong,.viz-signal[data-tone="2"] strong{color:var(--red)}
+.viz-signal[data-tone="3"] strong{color:#85531a}
+.viz-signal span{font-size:13px;font-weight:700;line-height:1.27}
+.viz-signal small{color:var(--muted);font-size:11px;line-height:1.3;margin-top:3px}
+.viz-selector{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:13px}
+.viz-selector button,.viz-segment button{padding:7px 10px;font-size:13px;overflow-wrap:anywhere;max-width:100%}
+.viz-selector button[aria-pressed=true],.viz-segment button[aria-pressed=true]{border-color:#97aad6;background:var(--viz-selection);color:#1e3673}
+.viz-key{display:inline-grid;place-items:center;vertical-align:middle;background:var(--accent);color:white;min-width:21px;height:21px;border-radius:50%;font-weight:750;font-size:11px;line-height:1;margin-right:6px;padding:0 4px}
+.viz-hero{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:14px}
+.viz-panel-head{display:flex;flex-wrap:wrap;gap:7px;justify-content:space-between;align-items:start}
+.viz-panel-head .sub{margin-bottom:4px}
+.viz-segment{display:flex;gap:4px}
+.viz-segment button{padding:5px 8px;font-size:12px}
+.viz-chart{padding:14px 13px 0 25px}
+.viz-y-label,.viz-x-label{font-size:11px;color:var(--muted);font-weight:650}
+.viz-y-label{margin:0 0 12px -18px}
+.viz-x-label{text-align:center;margin:26px 0 0}
+.viz-plot{position:relative;height:clamp(155px,21vw,250px);background:var(--viz-board);border-left:1px solid #8494af;border-bottom:1px solid #8494af;margin-right:12px}
+.viz-guide-h,.viz-guide-v,.viz-budget-line{position:absolute;pointer-events:none}
+.viz-guide-h{inset-inline:0;top:var(--y);border-top:1px solid var(--viz-rail)}
+.viz-guide-h span{position:absolute;right:calc(100% + 7px);top:-9px;color:var(--muted);font-size:11px}
+.viz-guide-v{top:0;bottom:0;left:var(--x);border-left:1px solid var(--viz-rail)}
+.viz-guide-v span{position:absolute;top:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
+.viz-budget-line{top:0;bottom:0;left:var(--x);border-left:2px dashed #5e6170}
+.viz-point{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);padding:2px;border-radius:50%;border:1px solid white;display:grid;place-items:center;background:white}
+.viz-point .viz-key{margin:0}
+.viz-point.viz-selected{outline:2px solid #2e4c92;z-index:1}
+.viz-point:focus-visible{outline:3px solid #3475cd;outline-offset:3px;z-index:2}
+.viz-key-multiple{background:#505f83}
+.viz-caption{color:var(--muted);font-size:12px;margin:9px 0 0;overflow-wrap:anywhere}
+.viz-focus h2{overflow-wrap:anywhere}
+.viz-focus-tags{display:flex;gap:5px;flex-wrap:wrap;margin:11px 0}
+.viz-focus-list{margin:0;font-size:13px}
+.viz-focus-list div{display:flex;gap:8px;align-items:baseline;justify-content:space-between;border-top:1px solid var(--line);padding:7px 0}
+.viz-focus-list dt{color:var(--muted)}
+.viz-focus-list dd{margin:0;text-align:right;font-weight:700}
+.viz-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.viz-table th,.viz-table td{padding:5px 6px;vertical-align:middle}
+.viz-table td{min-width:86px}
+.viz-table th[scope=row]{min-width:100px}
+.viz-table th span[data-variant]{display:block;padding:4px;border-radius:6px;overflow-wrap:anywhere}
+.viz-table th span.viz-selected{background:var(--viz-selection)}
+.viz-table small,.viz-budget-row small{display:block;color:var(--muted);font-weight:450;font-size:11px;line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
+.viz-cell{min-height:44px;padding:4px 5px;text-align:center;border-radius:6px;border:1px solid transparent;line-height:1.23}
+.viz-cell strong{font-size:14px;font-variant-numeric:tabular-nums}
+.viz-cell small{color:inherit}
+.viz-cell.open{background:#f4f6fa}
+.viz-missing{color:var(--muted);font-weight:600;font-size:12px}
+.viz-cell.viz-selected{border-color:#647aaf}
+.viz-budget-row{border:1px solid transparent;border-radius:7px;padding:7px 8px;margin:4px -4px 0}
+.viz-budget-row.viz-selected{background:#f3f6fe;border-color:#adbee5}
+.viz-budget-label{display:flex;align-items:baseline;justify-content:space-between;gap:6px;overflow-wrap:anywhere}
+.viz-budget-label strong{white-space:nowrap;font-size:13px}
+.viz-budget-track{height:8px;background:var(--viz-rail);position:relative;border-radius:5px;margin:5px 0}
+.viz-budget-fill,.viz-opp-fill{position:absolute;height:100%;border-radius:5px}
+.viz-budget-fill{background:var(--accent)}
+.viz-opp-fill{width:100%;background:linear-gradient(to right,var(--accent) var(--promising),#a9b5ca var(--promising) calc(var(--promising) + var(--assessed)),transparent calc(var(--promising) + var(--assessed)))}
+.viz-budget-track .viz-budget-line{top:-3px;bottom:-3px}
+.viz-budget-row small.danger{color:var(--red)}
+.viz-empty{background:var(--viz-board);border:1px dashed #ccd6e5;border-radius:8px;padding:12px;margin-top:9px}
+.viz-empty p{margin-bottom:8px;color:var(--muted)}
+.viz-empty button{font-size:13px}
+.viz-numbers{margin:0}
+@media(max-width:1120px){.viz-signals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:940px){.viz-hero,.viz-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:770px){nav .nav-group{flex:none;padding-right:5px;border-right:1px solid #536491}nav .nav-group:last-child{border:0}nav .nav-group p{display:block;margin:3px 8px;font-size:11px}nav .nav-group div{display:flex;gap:3px}}
+@media(max-width:430px){.viz-signal{padding:8px;gap:0 6px}.viz-signal strong{font-size:22px}.viz-signal span{font-size:11px}.viz-signal small{font-size:10px}.viz-guide-v span{font-size:8px}.viz-chart{padding-right:7px}.viz-plot{margin-right:8px}}
+@media print{.viz-selector,.viz-segment,.viz-empty button{display:none!important}.viz-hero,.viz-grid{display:block}}
 </style>
 </head>
 <body>
@@ -32,7 +104,7 @@ dialog{max-width:min(460px,calc(100vw - 28px));width:100%;border:1px solid var(-
 <aside>
   <div class="brand"><span class="logo" aria-hidden="true">A</span><div><strong>AMBI</strong><small>De Bruggeniers</small></div></div>
   <nav id="nav" aria-label="Onderdelen van de analyse"></nav>
-  <p class="version">AMBI v0.3 · lokaal prototype</p>
+  <p class="version">AMBI v0.4 · lokaal prototype</p>
 </aside>
 <div>
   <header class="top">
@@ -50,7 +122,9 @@ dialog{max-width:min(460px,calc(100vw - 28px));width:100%;border:1px solid var(-
 <input id="import-file" type="file" accept=".json,application/json" hidden>
 <script>
 const example=()=>({org:'Voorbeeldorganisatie',name:'Brug De Zeepoort',question:'Welke ingreep is passend?',context:'Toenemende storingen',budget:12000000,rate:3,unc:10,criteria:['Veiligheid','Bereikbaarheid','Leefbaarheid','Duurzaamheid'].map((name,i)=>({name,generic:4,target:i<2?5:4,weight:1,min:2})),risks:['Technische storing','Langdurige stremming'],opps:['Circulair materiaalgebruik','Verbeteren fietsverbinding'],alts:[['Levensduur verlengen',3000000,430000,10],['Renoveren',8000000,200000,30],['Vervangen',15000000,150000,60]].map(([name,inv,annual,life],i)=>({name,life,p:[3+i,3+i,3+i,3+i],r:[0,1].map(()=>({chance:3-i,effects:[3,4,2,1]})),o:[0,1].map(()=>({value:2+i,feas:3})),cost:[{name:'Investering',amount:inv,start:0,end:0,interval:1},{name:'Onderhoud en exploitatie',amount:annual,start:1,end:life,interval:1}]})),decision:'',reason:''});
-const sections = ['Overzicht','Organisatie','Vraagstuk','Alternatieven','Prestaties','Risico’s','Kosten','Kansen','Afweging','Besluit'];
+const sections = ['Vraagstuk','Organisatie','Alternatieven','Prestaties','Risico’s','Kosten','Kansen','Overzicht','Afweging','Besluit'];
+const navigationGroups = {0:'Voorbereiden',3:'Beoordelen',7:'Analyseren',9:'Besluitvorming'};
+const sectionIcons = [2,1,3,4,5,6,7,0,8,9];
 const icons = [
   'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   'M3 21h18 M5 21V7l7-4 7 4v14 M9 10h1m4 0h1m-6 4h1m4 0h1m-6 7v-3h4v3',
@@ -70,6 +144,8 @@ const main = document.querySelector('#main');
 const dialog = document.querySelector('#dialog');
 const upload = document.querySelector('#import-file');
 let tab = 0;
+let plotCost = 'annual';
+let focusedVariant = 0;
 let analysis = example();
 let profile = '';
 let storageAvailable = true;
@@ -213,15 +289,6 @@ function performanceChart() {
     +(bars(analysis.alts.map((a,j)=>({label:nameOf(a,j),value:a.p[i],color:colorOf(j)})),5,v=>number(v,1),c.target)
       ||'<p class="sub">Vul voor dit criterium ten minste één score in.</p>')+'</div>').join('');
 }
-function costChart() {
-  const items = analysis.alts.map((a,i)=>({label:nameOf(a,i),value:metrics(a).annual,color:colorOf(i)}));
-  const values = items.map(i=>i.value).filter(finite);
-  if (!values.length) return '<p class="sub">Vul de levensduur en kostenposten in om de jaarkosten te vergelijken.</p>';
-  const lower = Math.min(0,...values);
-  const upper = Math.max(0,...values);
-  return bars(items,upper===lower?1:upper,money,null,lower)
-    +'<div class="axis"><span>'+money(lower)+'</span><span>'+money(upper)+'</span></div>';
-}
 function riskMatrix() {
   const results = analysis.alts.map(metrics);
   return analysis.criteria.length ? table(['Criterium',...colNames()],analysis.criteria.map((c,i)=>
@@ -306,39 +373,212 @@ function decision() {
     +'</select>'+area('reason',analysis.reason,'Argumentatie en voorwaarden'))
     +card('Resultaten bij het besluit',comparison());
 }
+const signed = (value,places=1) => (value>0?'+':value<0?'−':'')+number(Math.abs(value),places);
+const compactEuro = value => '€ '+(Math.abs(value)>=1e6?number(value/1e6,Math.abs(value)%1e6===0?0:1)+' mln'
+  :Math.abs(value)>=1e3?number(value/1e3,Math.abs(value)%1e3===0?0:1)+'k':number(value));
+const analysisScores = () => analysis.alts.map(metrics);
+const vizLabel = i => '<span class="viz-key" style="--accent:'+colorOf(i)+'" aria-hidden="true">'+(i+1)+'</span>';
+const missing = '<span class="viz-missing">Open</span>';
+const insufficient = (message,target,label) => '<div class="viz-empty"><p>'+message+'</p>'+btn('go:'+target,label)+'</div>';
+const dataVariant = i => 'data-variant="'+i+'"';
+
+function opportunityProfile(a) {
+  const assessed = a.o.map((o,i)=>({...o,name:analysis.opps[i]})).filter(o=>finite(o.value) && finite(o.feas));
+  return {promising:assessed.filter(o=>o.value>=4 && o.feas>=3),remaining:a.o.length-assessed.length,total:a.o.length};
+}
+function signedMoney(value) {
+  return (value>0?'+':value<0?'−':'')+money(Math.abs(value));
+}
+function lens(results) {
+  const ready = results.filter(m=>m.budget!==null && !m.incompletePerformance);
+  const knownExceptions = results.filter(m=>m.budget===false || m.failed>0).length;
+  const open = results.length-ready.length;
+  const high = results.filter(m=>m.highest>=15).length;
+  const signals = [
+    [results.length,'Alternatieven', 'In de vergelijking'],
+    [knownExceptions,'Randvoorwaarde overschreden','Budget of prestatieminimum'],
+    [high,'Alternatieven met hoog risico','Hoogste score ≥ 15'],
+    [open,'Randvoorwaarden nog open','Budgettoets of prestaties onvolledig']
+  ];
+  return '<div class="viz-dashboard viz-signals">'+signals.map(([value,label,hint],i)=>'<div class="viz-signal" data-tone="'+i+'"><strong>'+value+'</strong><span>'+label+'</span><small>'+hint+'</small></div>').join('')+'</div>';
+}
+function scaleBounds(values) {
+  const min = Math.min(0,...values);
+  const max = Math.max(0,...values);
+  const rough = (max-min || 1)/4;
+  const unit = 10**Math.floor(Math.log10(rough));
+  const step = ([1,2,2.5,5,10].find(n=>n*unit>=rough) || 10)*unit;
+  const start = Math.floor(min/step)*step;
+  const end = Math.ceil(max/step)*step || (min<0?0:step*4);
+  const ticks = Array.from({length:Math.round((end-start)/step)+1},(_,i)=>Number((start+i*step).toPrecision(12)));
+  return {ticks,position:value=>100*(value-start)/(end-start)};
+}
+function scatter(results) {
+  const metric = plotCost==='investment'?'investment':'annual';
+  const limit = metric==='investment'?analysis.budget:null;
+  const points = results.map((m,i)=>({i,score:m.score,amount:m[metric]})).filter(p=>finite(p.score) && finite(p.amount));
+  const heading = '<div class="viz-panel-head"><div><h2>Kosten en prestaties</h2><p class="sub">Hoger betekent betere prestaties. Meer naar links betekent lagere kosten.</p></div>'
+    +'<div class="viz-segment" role="group" aria-label="Kostenmaatstaf">'
+    +'<button data-action="plot:annual" aria-pressed="'+(metric==='annual')+'">Jaarkosten</button>'
+    +'<button data-action="plot:investment" aria-pressed="'+(metric==='investment')+'">Investering</button></div></div>';
+  if (!points.length) return heading+insufficient('Vul prestaties en kosten in om alternatieven in de grafiek te plaatsen.',3,'Naar prestaties');
+  const scale = scaleBounds([...points.map(p=>p.amount),...(limit===null?[]:[limit])]);
+  const peerGroups = new Map();
+  for (const point of points) {
+    const key = point.amount+'|'+point.score;
+    const peers = peerGroups.get(key)||[];
+    peers.push(point);
+    peerGroups.set(key,peers);
+  }
+  const exact = [...peerGroups.values()].some(peers=>peers.length>1);
+  const chart = '<div class="viz-chart"><div class="viz-y-label">Gewogen prestatie (1–5)</div><div class="viz-plot">'
+    +[1,2,3,4,5].map(n=>'<div class="viz-guide-h" style="--y:'+((5-n)*25)+'%"><span>'+n+'</span></div>').join('')
+    +scale.ticks.map(value=>'<div class="viz-guide-v" style="--x:'+scale.position(value)+'%"><span>'+compactEuro(value)+'</span></div>').join('')
+    +(limit===null?'':'<div class="viz-budget-line" title="Budget '+money(limit)+'" style="--x:'+scale.position(limit)+'%"></div>')
+    +[...peerGroups.values()].map(peers=>{
+      const first=peers[0];
+      const names=peers.map(p=>nameOf(analysis.alts[p.i],p.i));
+      const label=names.join(' / ')+' · '+number(first.score,2)+' op 5 · '+money(first.amount);
+      const mark=peers.length===1?vizLabel(first.i):'<span class="viz-key viz-key-multiple" aria-hidden="true">'+peers.length+'×</span>';
+      const pointIds=peers.map(p=>p.i);
+      return '<button class="viz-point" data-action="point:'+first.i+'" data-plot-variants="'+pointIds.join(' ')+'" aria-label="'+escape(label)+'" title="'+escape(label)+'"'
+        +' style="--x:'+scale.position(first.amount)+'%;--y:'+((5-first.score)*25)+'%">'+mark+'</button>';
+    }).join('')+'</div><div class="viz-x-label">'+(metric==='annual'?'Jaarlijks equivalente kosten':'Investering in jaar 0')+'</div></div>';
+  const notes = [];
+  if (limit!==null) notes.push('Stippellijn: investeringsbudget '+money(limit)+'.');
+  if (exact) notes.push('Samenvallende punten zijn gegroepeerd. Kies een variant boven de grafiek om deze uit te lichten.');
+  if (points.length<results.length) notes.push((results.length-points.length)+' '+(results.length-points.length===1?'alternatief ontbreekt':'alternatieven ontbreken')+' door onvolledige invoer.');
+  return heading+chart+(notes.length?'<p class="viz-caption">'+notes.join(' ')+'</p>':'');
+}
+function variantFocus(results) {
+  const i = focusedVariant;
+  const m = results[i];
+  const a = analysis.alts[i];
+  const context = (m.budget===null?'':m.budget?'Budgetruimte '+money(analysis.budget-m.investment):money(m.investment-analysis.budget)+' boven budget');
+  const gaps = analysis.criteria.filter((c,k)=>finite(a.p[k]) && a.p[k]<c.min).map(c=>c.name);
+  const opportunity = opportunityProfile(a);
+  const cues = [
+    ['Gewogen prestatie',m.score===null?missing:number(m.score,2)+' / 5'],
+    ['Investering jaar 0',money(m.investment)],
+    ['Jaarkosten',money(m.annual)],
+    ['Hoogste risico',riskStatus(m.highest)],
+    ['Kansen met potentieel',opportunity.total?number(opportunity.promising.length)+' van '+number(opportunity.total):'Geen kansen ingevoerd']
+  ];
+  return '<h2>'+vizLabel(i)+escape(nameOf(a,i))+'</h2><div class="viz-focus-tags">'+budgetStatus(m)+minimum(m)+'</div>'
+    +'<dl class="viz-focus-list">'+cues.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>'
+    +(context?'<p class="viz-caption">'+context+'</p>':'')
+    +(gaps.length?'<p class="viz-caption">Onder minimum voor '+escape(gaps.join(', '))+'.</p>':'');
+}
+function visualTable(title,rows) {
+  return table([title,...analysis.alts.map((a,i)=>'<span '+dataVariant(i)+'>'+vizLabel(i)+escape(nameOf(a,i))+'</span>')],rows,'viz-table');
+}
+function performanceGaps() {
+  if (!analysis.criteria.length) return insufficient('Leg criteria en ambities vast bij Organisatie.',1,'Naar organisatie');
+  return visualTable('Criterium',analysis.criteria.map((c,k)=>[
+    escape(c.name)+'<small>Ambitie '+number(c.target,1)+' · minimum '+number(c.min,1)+'</small>',
+    ...analysis.alts.map((a,i)=>{
+      const value=a.p[k];
+      const status=!finite(value)?'open':value<c.min?'bad':value<c.target?'warn':'ok';
+      return '<div '+dataVariant(i)+' class="viz-cell '+status+'">'+(!finite(value)?missing:'<strong>'+number(value,1)+'</strong><small>'
+        +(value<c.min?'Onder minimum · ':'')+signed(value-c.target)+' t.o.v. ambitie</small>')+'</div>';
+    })
+  ]));
+}
+function riskHeatmap(results) {
+  if (!analysis.risks.length || !analysis.criteria.length) return insufficient('Voeg risico’s en hun effecten toe om de verschillen zichtbaar te maken.',4,'Naar risico’s');
+  return visualTable('Criterium',analysis.criteria.map((c,k)=>[escape(c.name),...results.map((m,i)=>{
+    const value=m.risks[k];
+    const [label,style]=classification(value);
+    return '<div '+dataVariant(i)+' class="viz-cell '+(style||'open')+'">'+(value===null?missing:'<strong>'+number(value,Number.isInteger(value)?0:1)+'</strong><small>'+label+'</small>')+'</div>';
+  })]));
+}
+function budgetChart(results) {
+  const limit=analysis.budget;
+  const amounts=results.map(m=>m.investment).filter(finite);
+  if (!amounts.length) return insufficient('Vul kostenposten in om de investeringen te vergelijken.',5,'Naar kosten');
+  const scale=scaleBounds([...amounts,...(limit===null?[]:[limit])]);
+  const baseline=scale.position(0);
+  return '<p class="viz-caption">'+(limit===null?'Stel bij Vraagstuk een budget in voor de budgettoets.':'Stippellijn op '+money(limit)+' investeringsbudget.')+'</p>'
+    +results.map((m,i)=>{
+      const name=escape(nameOf(analysis.alts[i],i));
+      if (m.investment===null) return '<div class="viz-budget-row" '+dataVariant(i)+'><div class="viz-budget-label"><span>'+vizLabel(i)+name+'</span>'+missing+'</div></div>';
+      const edge=scale.position(m.investment);
+      return '<div class="viz-budget-row" '+dataVariant(i)+' style="--accent:'+colorOf(i)+'"><div class="viz-budget-label"><span>'+vizLabel(i)+name+'</span><strong>'+money(m.investment)+'</strong></div>'
+        +'<div class="viz-budget-track" aria-hidden="true"><div class="viz-budget-fill" style="left:'+Math.min(baseline,edge)+'%;width:'+Math.abs(baseline-edge)+'%"></div>'
+        +(limit===null?'':'<i class="viz-budget-line" style="--x:'+scale.position(limit)+'%"></i>')+'</div>'
+        +(m.budget===null?'':'<small class="'+(m.budget?'':'danger')+'">'+signedMoney(limit-m.investment)+' budgetruimte</small>')+'</div>';
+    }).join('');
+}
+function opportunityChart() {
+  if (!analysis.opps.length) return insufficient('Leg kansen vast en beoordeel hun waarde en haalbaarheid.',6,'Naar kansen');
+  return analysis.alts.map((a,i)=>{
+    const {promising,remaining,total}=opportunityProfile(a);
+    const assessed=(total-remaining-promising.length)/total*100;
+    return '<div class="viz-budget-row" '+dataVariant(i)+' style="--accent:'+colorOf(i)+'"><div class="viz-budget-label"><span>'+vizLabel(i)+escape(nameOf(a,i))+'</span><strong>'+promising.length+' van '+total+'</strong></div>'
+      +'<div class="viz-budget-track" aria-hidden="true"><div class="viz-opp-fill" style="--promising:'+(promising.length/total*100)+'%;--assessed:'+assessed+'%"></div></div>'
+      +(promising.length?'<small>'+escape(promising.map(o=>o.name.trim()||'Naamloze kans').join(' · '))+'</small>':'')
+      +(remaining?'<small>'+remaining+' '+(remaining===1?'beoordeling open':'beoordelingen open')+'</small>':'')+'</div>';
+  }).join('');
+}
 function tradeoff() {
-  return variantCards()+card('PRKK-vergelijking',comparison(),'De beslissing blijft bij de gebruiker. Beoordeel minimumeisen, budget en risicoacceptatie afzonderlijk.')
-    +'<div class="grid">'+card('Prestaties per criterium',performanceChart(),'De verticale markering geeft de ambitie aan.')
-    +'<div>'+card('Jaarlijks equivalente kosten',costChart(),'Contante kosten omgerekend naar een vast jaarbedrag over de levensduur van elk alternatief.')
-    +card('Hoogste risico per criterium',riskMatrix())+'</div></div>';
+  const results=analysisScores();
+  return '<div class="viz-dashboard" id="viz-dashboard">'+lens(results)
+    +'<div class="viz-selector" role="group" aria-label="Alternatief uitlichten">'+analysis.alts.map((a,i)=>
+      '<button data-action="focus:'+i+'" aria-pressed="'+(i===focusedVariant)+'">'+vizLabel(i)+escape(nameOf(a,i))+'</button>').join('')+'</div>'
+    +'<div class="viz-hero"><section id="viz-scatter">'+scatter(results)+'</section><section id="viz-focus" class="viz-focus" aria-live="polite">'+variantFocus(results)+'</section></div>'
+    +'<div class="viz-grid">'+card('Prestaties tegenover ambitie',performanceGaps(),'Per criterium zie je de score, het verschil met de ambitie en eventuele onderschrijding van het minimum.')
+    +card('Risico per criterium',riskHeatmap(results),'Hoogste kans × effect per criterium. Laag &lt; 6, middel &lt; 15, hoog ≥ 15.')
+    +card('Investering tegenover budget',budgetChart(results),'De budgettoets gebruikt alleen bedragen in jaar 0.')
+    +card('Kansen met potentieel',opportunityChart(),'Waarde ≥ 4 en haalbaarheid ≥ 3. De balk toont kansen met potentieel, overige beoordeelde kansen en open beoordelingen.')+'</div>'
+    +'<section><details class="viz-numbers"><summary>Volledige cijfertabel</summary>'+comparison()+'</details></section></div>';
+}
+function highlightVariant() {
+  const dashboard=document.querySelector('#viz-dashboard');
+  if (!dashboard) return;
+  for (const element of dashboard.querySelectorAll('[data-variant]')) {
+    element.classList.toggle('viz-selected',Number(element.dataset.variant)===focusedVariant);
+  }
+  for (const element of dashboard.querySelectorAll('[data-plot-variants]')) {
+    element.classList.toggle('viz-selected',element.dataset.plotVariants.split(' ').includes(String(focusedVariant)));
+  }
+  for (const control of dashboard.querySelectorAll('[data-action^="focus:"]')) {
+    control.setAttribute('aria-pressed',String(control.dataset.action==='focus:'+focusedVariant));
+  }
 }
 const views = [
-  ()=> (analysis.demo?'<p class="note">Je bekijkt een voorbeeldanalyse met fictieve scores. Gebruik Bestand → Nieuwe analyse voor je eigen vraagstuk.</p>':'')
-    +variantCards()+card('PRKK in één overzicht',comparison()),
-  organization,
-  ()=>card('Vraagstuk',field('name',analysis.name,'Naam van de analyse')+area('question',analysis.question,'Besluitvraag')
+  ()=> (analysis.demo?'<p class="note">Brug De Zeepoort is een voorbeeldanalyse met fictieve scores. Gebruik Bestand → Nieuwe analyse voor je eigen vraagstuk.</p>':'')
+    +card('Vraagstuk',field('name',analysis.name,'Naam van de analyse')+area('question',analysis.question,'Besluitvraag')
     +area('context',analysis.context,'Context en randvoorwaarden')+field('budget',analysis.budget,'Investeringsbudget voor jaar 0 (€)',0,1e12,true)),
+  organization,
   alternatives,
   performance,
   ()=>register('risk'),
   costs,
   ()=>register('opp'),
+  ()=> lens(analysisScores())+variantCards()+card('PRKK in één overzicht',comparison()),
   tradeoff,
   decision
 ];
 function render() {
-  document.querySelector('#nav').innerHTML = sections.map((title,i)=>
-    ([0,1,4,8].includes(i)?'<p>'+({0:'Analyse',1:'Voorbereiden',4:'Beoordelen',8:'Besluitvorming'})[i]+'</p>':'')
-    +'<button data-tab="'+i+'" '+(tab===i?'aria-current="page"':'')+'>'+lineIcon(i)+title+'</button>').join('');
+  const groups = Object.entries(navigationGroups);
+  document.querySelector('#nav').innerHTML = groups.map(([start,label],groupIndex)=>{
+    const from = Number(start);
+    const until = Number(groups[groupIndex+1]?.[0] ?? sections.length);
+    return '<div class="nav-group"><p>'+label+'</p><div>'+sections.slice(from,until).map((title,position)=>{
+      const i = from+position;
+      return '<button data-tab="'+i+'" '+(tab===i?'aria-current="page"':'')+'>'+lineIcon(sectionIcons[i])+title+'</button>';
+    }).join('')+'</div></div>';
+  }).join('');
   document.querySelector('#trail').innerHTML = '<strong>Assetmanagement-besluitvormingsinstrument</strong> / '+sections[tab];
   document.querySelector('#profile').innerHTML = '<span class="avatar" aria-hidden="true">'
     +escape(profile.trim().split(/\s+/).slice(0,2).map(word=>word.charAt(0)).join('').toUpperCase()||'•')
     +'</span>'+escape(profile||'Profiel');
   const title = analysis.name.trim()||'Analyse zonder naam';
-  main.innerHTML = '<div class="heading"><div><h1>'+escape(tab===0?title:sections[tab])+'</h1>'
-    +'<p>'+escape(tab===0?analysis.question:title)+'</p></div>'
-    +(tab===0?btn('go-afweging','Naar afweging','primary'):tab===8?btn('go-besluit','Besluit vastleggen','primary'):'')+'</div>'
+  main.innerHTML = '<div class="heading"><div><h1>'+escape(tab===7?title:sections[tab])+'</h1>'
+    +'<p>'+escape((tab===7||tab===8)&&analysis.question.trim()?analysis.question:title)+'</p></div>'
+    +(tab===7?btn('go-afweging','Naar afweging','primary'):tab===8?btn('go-besluit','Besluit vastleggen','primary'):'')+'</div>'
     +views[tab]()+toolbar((tab>0?btn('prev','Vorige'):'')+(tab<9?btn('next','Volgende'):''));
+  highlightVariant();
   save();
 }
 
@@ -422,7 +662,7 @@ upload.addEventListener('change',async ()=>{
     requestReplace('import');
   } catch {
     stagedImport = null;
-    openDialog('Importeren niet gelukt','<p>Kies een geldig JSON-exportbestand uit AMBI v0.2 of v0.3.</p>');
+    openDialog('Importeren niet gelukt','<p>Kies een geldig JSON-exportbestand uit AMBI v0.2, v0.3 of v0.4.</p>');
   }
 });
 function updateModel(action,i,j) {
@@ -468,6 +708,7 @@ function updateModel(action,i,j) {
 
 function navigate(index) {
   tab = Math.max(0,Math.min(sections.length-1,index));
+  if (focusedVariant>=analysis.alts.length) focusedVariant=0;
   render();
   window.scrollTo(0,0);
   const heading = main.querySelector('h1');
@@ -480,6 +721,21 @@ document.addEventListener('click',event=>{
   if (button.dataset.tab!==undefined) return navigate(Number(button.dataset.tab));
   const [action,i,j] = (button.dataset.action||'').split(':');
   switch(action) {
+    case 'go': return navigate(Number(i));
+    case 'focus':
+    case 'point': {
+      const points=(button.dataset.plotVariants||i).split(' ').map(Number);
+      focusedVariant=action==='point'?points[(points.indexOf(focusedVariant)+1)%points.length]:points[0];
+      document.querySelector('#viz-focus').innerHTML=variantFocus(analysisScores());
+      return highlightVariant();
+    }
+    case 'plot': {
+      plotCost=i;
+      document.querySelector('#viz-scatter').innerHTML=scatter(analysisScores());
+      highlightVariant();
+      document.querySelector('[data-action="plot:'+plotCost+'"]').focus({preventScroll:true});
+      return;
+    }
     case 'go-afweging': return navigate(8);
     case 'go-besluit': return navigate(9);
     case 'prev': return navigate(tab-1);
@@ -504,15 +760,18 @@ document.addEventListener('click',event=>{
     case 'example': return requestReplace(action);
     case 'confirm-example':
       analysis={...example(),demo:true};
+      focusedVariant=0;
       dialog.close();
       return navigate(0);
     case 'confirm-blank':
       clearAnalysis();
       dialog.close();
-      return navigate(2);
+      focusedVariant=0;
+      return navigate(0);
     case 'confirm-import':
       if (!stagedImport) return;
       analysis=stagedImport;
+      focusedVariant=0;
       stagedImport=null;
       dialog.close();
       return navigate(0);
