@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBI v0.3 | De Bruggeniers</title>
+<style>
+:root{color-scheme:light;--nav:#202c5e;--ink:#17233e;--muted:#526079;--line:#dde4ee;--bg:#f4f6fa;--teal:#12766f;--blue:#354ba0;--orange:#a74d21;--green:#227348;--red:#a1283c;--side:246px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #3475cd;outline-offset:3px}
+button{border:1px solid var(--line);border-radius:8px;background:#fff;padding:9px 13px;font-weight:650}button:hover{background:#edf1fa}button.primary{background:var(--nav);border-color:var(--nav);color:white}button.primary:hover{background:#33447d}
+.shell{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh}
+aside{background:var(--nav);color:#fff;padding:26px 15px 20px;align-self:start;position:sticky;top:0;min-height:100vh;max-height:100dvh;overflow:auto}
+.brand{display:flex;align-items:center;gap:12px;padding:3px 9px 25px}.logo{width:37px;height:37px;display:grid;place-items:center;background:#e4f6f2;color:#176b63;border-radius:11px;font-weight:800;font-size:19px}.brand strong{display:block;font-size:21px;letter-spacing:.08em}.brand small{display:block;color:#ccdaef}
+nav p{color:#c3cee4;font-size:12px;margin:17px 10px 6px;font-weight:650}nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;color:#e3eaf9;border-color:transparent;padding:8px 10px;font-size:14px}nav button:hover,nav button[aria-current=page]{background:#384575;color:white}nav button[aria-current=page]{box-shadow:inset 3px 0 #75d8c6}nav svg,.action svg{width:17px;height:17px;flex:none}
+.version{margin:22px 10px 0;color:#ccdaef;font-size:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:67px;padding:12px 28px;border-bottom:1px solid var(--line);background:#fff}.trail{color:var(--muted);font-size:13px}.trail strong{color:var(--ink)}.actions,.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.action{display:inline-flex;align-items:center;gap:7px}.avatar{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#dfefef;color:#185d5b;font-size:11px;font-weight:800}.status{color:var(--muted);font-size:12px;white-space:nowrap}
+main{width:min(100%,1560px);margin:auto;padding:28px}.heading{display:flex;justify-content:space-between;gap:16px;align-items:end;margin-bottom:20px}.heading p{margin:4px 0 0;color:var(--muted);overflow-wrap:anywhere}h1,h2,h3,p{margin-top:0}h1{font-size:clamp(24px,3vw,34px);line-height:1.15;letter-spacing:-.03em;margin-bottom:6px;overflow-wrap:anywhere}h2{font-size:17px;margin-bottom:5px}h3{font-size:15px;margin-bottom:5px;overflow-wrap:anywhere}.sub{color:var(--muted);font-size:13px;margin:0 0 15px}
+section,.variant{background:white;border:1px solid var(--line);border-radius:13px;padding:17px 19px;margin-bottom:15px;min-width:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.grid>section{margin-bottom:0}.variants{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:11px;margin-bottom:15px}.variant{margin:0;border-top:4px solid var(--accent)}.variant dl{margin:13px 0 0}.variant dl div{display:flex;gap:9px;justify-content:space-between;border-top:1px solid #e8edf4;padding:7px 0;font-size:13px}.variant dt{color:var(--muted)}.variant dd{margin:0;text-align:right;font-weight:650}.tag{display:inline-block;border-radius:6px;padding:3px 7px;font-size:12px;font-weight:700;background:#edf1f8;color:#354565}.ok{background:#e8f5ee;color:var(--green)}.warn{background:#fff1df;color:#885117}.bad{background:#fcebef;color:var(--red)}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #e6ebf2;vertical-align:middle}thead th{background:#f1f4f9;color:#34415d;font-size:12px;font-weight:750}tbody th{font-weight:620}tbody tr:last-child>*{border-bottom:0}table input{min-width:70px}td:first-child input[type=text]{min-width:145px}table input[type=number]{max-width:145px}
+label{display:block;font-size:13px;font-weight:680;margin:12px 0 4px}input,textarea,select{width:100%;padding:8px 10px;border:1px solid #bcc8da;border-radius:7px;background:#fff}input[type=number]{width:min(100%,220px)}textarea{min-height:90px;resize:vertical}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.fields>div{min-width:0}.toolbar{margin-top:14px}.register+.register{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}summary{cursor:pointer;font-weight:650}details{margin-top:13px}details[open] summary{margin-bottom:12px}
+.chart-row{margin-top:10px}.chart-caption{display:flex;justify-content:space-between;align-items:start;gap:12px;font-size:13px;margin-bottom:4px;overflow-wrap:anywhere}.track{height:9px;background:#ecf0f7;border-radius:6px;position:relative}.bar{height:100%;background:var(--accent);border-radius:6px}.marker{position:absolute;height:15px;top:-3px;width:2px;background:#161f3d}.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:8px}.chart-group{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}.chart-group:first-of-type{border-top:0;padding-top:0}.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin:9px 0}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:5px}.matrix td,.matrix th{min-width:106px}.matrix th:first-child{min-width:145px}.note{border-left:3px solid #5ab3b2;background:#eaf5f5;padding:11px 13px;border-radius:4px;color:#234845;margin:0 0 15px}
+dialog{max-width:min(460px,calc(100vw - 28px));width:100%;border:1px solid var(--line);border-radius:12px;padding:20px;color:var(--ink)}dialog::backdrop{background:#15234872}.danger{color:var(--red)}
+@media(max-width:1050px){.top,main{padding-left:17px;padding-right:17px}:root{--side:205px}}
+@media(max-width:770px){.shell{display:block}aside{min-height:0;max-height:none;position:static;padding:11px}.brand{padding-bottom:7px}.brand strong{font-size:16px}nav{display:flex;overflow:auto;gap:5px}nav p,.version{display:none}nav button{width:auto;white-space:nowrap}.top{flex-wrap:wrap}.grid,.fields{grid-template-columns:1fr}.heading{align-items:start}.trail{display:none}}
+@media(max-width:480px){main{padding:16px 10px}.heading{flex-direction:column}.top{padding:8px 10px}.status{white-space:normal}}
+@media print{body{background:white}.shell{display:block}aside,.top,.toolbar,dialog,.heading button{display:none!important}main{padding:0}.grid{display:block}.grid>section{margin-bottom:12px}section,.variant{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside>
+  <div class="brand"><span class="logo" aria-hidden="true">A</span><div><strong>AMBI</strong><small>De Bruggeniers</small></div></div>
+  <nav id="nav" aria-label="Onderdelen van de analyse"></nav>
+  <p class="version">AMBI v0.3 · lokaal prototype</p>
+</aside>
+<div>
+  <header class="top">
+    <div class="trail" id="trail"></div>
+    <div class="actions">
+      <span class="status" id="save" role="status"></span>
+      <button data-action="files" class="action">Bestand</button>
+      <button data-action="profile" id="profile" class="action"></button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<input id="import-file" type="file" accept=".json,application/json" hidden>
+<script>
+const example=()=>({org:'Voorbeeldorganisatie',name:'Brug De Zeepoort',question:'Welke ingreep is passend?',context:'Toenemende storingen',budget:12000000,rate:3,unc:10,criteria:['Veiligheid','Bereikbaarheid','Leefbaarheid','Duurzaamheid'].map((name,i)=>({name,generic:4,target:i<2?5:4,weight:1,min:2})),risks:['Technische storing','Langdurige stremming'],opps:['Circulair materiaalgebruik','Verbeteren fietsverbinding'],alts:[['Levensduur verlengen',3000000,430000,10],['Renoveren',8000000,200000,30],['Vervangen',15000000,150000,60]].map(([name,inv,annual,life],i)=>({name,life,p:[3+i,3+i,3+i,3+i],r:[0,1].map(()=>({chance:3-i,effects:[3,4,2,1]})),o:[0,1].map(()=>({value:2+i,feas:3})),cost:[{name:'Investering',amount:inv,start:0,end:0,interval:1},{name:'Onderhoud en exploitatie',amount:annual,start:1,end:life,interval:1}]})),decision:'',reason:''});
+const sections = ['Overzicht','Organisatie','Vraagstuk','Alternatieven','Prestaties','Risico’s','Kosten','Kansen','Afweging','Besluit'];
+const icons = [
+  'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  'M3 21h18 M5 21V7l7-4 7 4v14 M9 10h1m4 0h1m-6 4h1m4 0h1m-6 7v-3h4v3',
+  'M8 3h8l4 4v14H4V3h4 M8 10h8m-8 4h8m-8 4h5',
+  'M12 3 2 8l10 5 10-5-10-5z M2 12l10 5 10-5 M2 16l10 5 10-5',
+  'M3 3v18h18 M7 16l5-6 4 3 5-7',
+  'M12 3 2 20h20L12 3z M12 9v5m0 3h.01',
+  'M19 5a8 8 0 1 0 0 14 M3 10h12 M3 14h11',
+  'M12 2v3M4 5l2 2m14-2-2 2 M9 19h6m-5 3h4 M9 16c0-2-3-3-3-6a6 6 0 0 1 12 0c0 3-3 4-3 6',
+  'M3 4v16h18 M7 15v2m4-7v7m4-4v4m4-10v10',
+  'M21 11v9H3V4h13 M8 11l4 4 9-10'
+];
+const palette = ['#12766f','#ab5024','#465dac','#884c94','#976700','#42733f'];
+const dataKey = 'ambi03';
+const localProfileKey = 'ambi03-profile';
+const main = document.querySelector('#main');
+const dialog = document.querySelector('#dialog');
+const upload = document.querySelector('#import-file');
+let tab = 0;
+let analysis = example();
+let profile = '';
+let storageAvailable = true;
+let pendingRefresh = false;
+
+const escape = value => String(value ?? '').replace(/[&<>"']/g, letter =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[letter]);
+const number = (value, places = 0) => new Intl.NumberFormat('nl-NL', {maximumFractionDigits:places, minimumFractionDigits:places}).format(value);
+const money = value => value === null ? '—' : new Intl.NumberFormat('nl-NL', {style:'currency',currency:'EUR',maximumFractionDigits:0}).format(value);
+const finite = value => typeof value === 'number' && Number.isFinite(value);
+const within = (value,min,max,integer=false) => finite(value) && value>=min && value<=max && (!integer || Number.isInteger(value));
+const numeric = (value,min,max,integer=false) => value === null || within(value,min,max,integer);
+const strings = values => Array.isArray(values) && values.every(value=>typeof value==='string');
+const aligned = (values, rows, valid) => Array.isArray(values) && values.length===rows.length && values.every(valid);
+
+function validAnalysis(s) {
+  return s && ['org','name','question','context','decision','reason'].every(key=>typeof s[key]==='string')
+    && numeric(s.budget,0,1e12) && within(s.rate,0,30) && within(s.unc,0,100)
+    && strings(s.risks) && strings(s.opps)
+    && Array.isArray(s.criteria) && s.criteria.every(c=>c && typeof c.name==='string'
+      && within(c.generic,1,5) && within(c.target,1,5) && within(c.min,1,5) && within(c.weight,0,5))
+    && Array.isArray(s.alts) && s.alts.length>0 && s.alts.every(a=>a && typeof a.name==='string'
+      && numeric(a.life,1,200,true)
+      && aligned(a.p,s.criteria,v=>numeric(v,1,5))
+      && aligned(a.r,s.risks,r=>r && numeric(r.chance,0,5) && aligned(r.effects,s.criteria,v=>numeric(v,0,5)))
+      && aligned(a.o,s.opps,o=>o && numeric(o.value,1,5) && numeric(o.feas,1,5))
+      && Array.isArray(a.cost) && a.cost.every(c=>c && typeof c.name==='string'
+        && numeric(c.amount,-1e12,1e12) && within(c.start,0,200,true)
+        && within(c.end,0,200,true) && within(c.interval,1,200,true)))
+    && (s.decision==='' || s.alts.some((_,i)=>s.decision===String(i)));
+}
+try {
+  profile = localStorage.getItem(localProfileKey) || '';
+  const saved = localStorage.getItem(dataKey) || localStorage.getItem('ambi02');
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    if (validAnalysis(parsed)) analysis = parsed;
+  }
+} catch { storageAvailable = false; }
+
+function save() {
+  try {
+    localStorage.setItem(dataKey, JSON.stringify(analysis));
+    localStorage.setItem(localProfileKey, profile);
+    storageAvailable = true;
+  } catch { storageAvailable = false; }
+  document.querySelector('#save').textContent = storageAvailable ? 'Lokaal opgeslagen' : 'Opslag geblokkeerd · exporteer je analyse';
+}
+const nameOf = (a,i) => a.name.trim() || 'Alternatief '+(i+1);
+const colorOf = i => palette[i%palette.length];
+const classification = n => n===null ? ['Onvolledig',''] : n>=15 ? ['Hoog','bad'] : n>=6 ? ['Middel','warn'] : ['Laag','ok'];
+const tag = (label,style='') => '<span class="tag '+style+'">'+escape(label)+'</span>';
+const dot = i => '<i class="dot" style="--accent:'+colorOf(i)+'" aria-hidden="true"></i>';
+const lineIcon = i => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[i]+'"/></svg>';
+
+function metrics(a) {
+  const criteria = analysis.criteria;
+  const weight = criteria.reduce((sum,c)=>sum+c.weight,0);
+  const score = weight && a.p.every(finite) ? criteria.reduce((sum,c,i)=>sum+c.weight*a.p[i],0)/weight : null;
+  const incompletePerformance = !criteria.length || !a.p.every(finite);
+  const failed = criteria.filter((c,i)=>finite(a.p[i]) && a.p[i]<c.min).length;
+  const risks = criteria.map((_,i)=>{
+    if (!a.r.length || a.r.some(r=>!finite(r.chance)||!finite(r.effects[i]))) return null;
+    return Math.max(...a.r.map(r=>r.chance*r.effects[i]));
+  });
+  const highest = risks.length && risks.every(finite) ? Math.max(...risks) : null;
+  const investmentRows = a.cost.filter(c=>c.start===0);
+  const investment = a.cost.length && investmentRows.every(c=>finite(c.amount)) ? investmentRows.reduce((sum,c)=>sum+c.amount,0) : null;
+  const budget = investment===null || analysis.budget===null ? null : investment<=analysis.budget;
+  const costReady = a.life!==null && a.cost.length && a.cost.every(c=>finite(c.amount) && c.start<=c.end && c.end<=a.life);
+  const cash = costReady ? Array.from({length:a.life+1},(_,year)=>a.cost.reduce((sum,c)=>
+    sum+(year>=c.start && year<=c.end && (year-c.start)%c.interval===0 ? c.amount : 0),0)) : null;
+  const rate = analysis.rate/100;
+  const ncw = cash ? cash.reduce((sum,amount,year)=>sum+amount/(1+rate)**year,0) : null;
+  const annual = ncw===null ? null : ncw*(rate ? rate/(-Math.expm1(-a.life*Math.log1p(rate))) : 1/a.life);
+  const opportunities = a.o.length && a.o.every(o=>finite(o.value) && finite(o.feas))
+    ? a.o.filter(o=>o.value>=4 && o.feas>=3).length : null;
+  return {score,failed,incompletePerformance,risks,highest,investment,budget,cash,ncw,annual,opportunities};
+}
+
+const btn = (action,label,style='') => '<button data-action="'+action+'" class="'+style+'">'+label+'</button>';
+const input = (path,value,label,min,max,nullable=false,step='any') => {
+  const type = min===undefined ? 'type="text"' : 'type="number" min="'+min+'" max="'+max+'" step="'+step+'"';
+  return '<input id="'+path+'" data-path="'+path+'" '+type+' aria-label="'+escape(label)+'" value="'+escape(value)+'" '+(nullable?'data-nullable="true" placeholder="—"':'')+'>';
+};
+const field = (path,value,label,min,max,nullable,step) =>
+  '<div><label for="'+path+'">'+escape(label)+'</label>'+input(path,value,label,min,max,nullable,step)+'</div>';
+const area = (path,value,label) => '<label for="'+path+'">'+escape(label)+'</label><textarea id="'+path+'" data-path="'+path+'">'+escape(value)+'</textarea>';
+const card = (title,body,sub='') => '<section><h2>'+title+'</h2>'+(sub?'<p class="sub">'+sub+'</p>':'')+body+'</section>';
+const toolbar = body => '<div class="toolbar">'+body+'</div>';
+function table(headers,rows,style='') {
+  return '<div class="scroll"><table class="'+style+'"><thead><tr>'+headers.map(h=>'<th scope="col">'+h+'</th>').join('')
+    +'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>i===0?'<th scope="row">'+v+'</th>':'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+const colNames = () => analysis.alts.map((a,i)=>dot(i)+escape(nameOf(a,i)));
+const minimum = m => m.failed ? tag(number(m.failed)+' onder minimum','bad')
+  : m.incompletePerformance ? tag('Onvolledig') : tag('Voldoet','ok');
+const budgetStatus = m => m.budget===null ? tag('Onvolledig') : m.budget ? tag('Binnen budget','ok') : tag('Boven budget','bad');
+const riskStatus = n => tag(...classification(n));
+
+function comparison() {
+  const results = analysis.alts.map(metrics);
+  const rows = [
+    ['Gewogen prestatie',m=>m.score===null?'—':number(m.score,2)+' / 5'],
+    ['Minimumeisen prestaties',minimum],
+    ['Hoogste risico',m=>riskStatus(m.highest)],
+    ['Investering jaar 0',m=>money(m.investment)],
+    ['Budgettoets',budgetStatus],
+    ['Netto contante waarde',m=>money(m.ncw)],
+    ['Jaarlijks equivalente kosten',m=>money(m.annual)],
+    ['Kansen met waarde ≥ 4 en haalbaarheid ≥ 3',m=>m.opportunities??'—']
+  ];
+  return table(['Beoordeling',...colNames()],rows.map(([title,read])=>[title,...results.map(read)]));
+}
+
+function variantCards() {
+  return '<div class="variants">'+analysis.alts.map((a,i)=>{
+    const m = metrics(a);
+    return '<article class="variant" style="--accent:'+colorOf(i)+'"><h3>'+escape(nameOf(a,i))+'</h3>'
+      +budgetStatus(m)+'<dl><div><dt>Investering jaar 0</dt><dd>'+money(m.investment)+'</dd></div>'
+      +'<div><dt>Hoogste risico</dt><dd>'+riskStatus(m.highest)+'</dd></div>'
+      +'<div><dt>Minimumeisen</dt><dd>'+minimum(m)+'</dd></div></dl></article>';
+  }).join('')+'</div>';
+}
+
+function bars(items,max,format,marker=null,min=0) {
+  const percent = value => (value-min)/(max-min)*100;
+  const zero = percent(0);
+  return items.filter(item=>finite(item.value)).map(({label,value,color})=>{
+    const point = percent(value);
+    return '<div class="chart-row"><div class="chart-caption"><span>'+escape(label)+'</span><strong>'+format(value)+'</strong></div>'
+      +'<div class="track" aria-hidden="true"><div class="bar" style="--accent:'+color+';margin-left:'+Math.min(point,zero)+'%;width:'+Math.abs(point-zero)+'%"></div>'
+      +(marker===null?'':'<i class="marker" style="left:'+percent(marker)+'%"></i>')+'</div></div>';
+  }).join('');
+}
+function performanceChart() {
+  if (!analysis.criteria.length || !analysis.alts.some(a=>a.p.some(finite))) {
+    return '<p class="sub">Vul prestaties in om de varianten met de ambitie te vergelijken.</p>';
+  }
+  return analysis.criteria.map((c,i)=>'<div class="chart-group"><h3>'+escape(c.name)+'</h3><div class="sub">Ambitie '+number(c.target,1)+' / 5 · minimum '+number(c.min,1)+' / 5</div>'
+    +(bars(analysis.alts.map((a,j)=>({label:nameOf(a,j),value:a.p[i],color:colorOf(j)})),5,v=>number(v,1),c.target)
+      ||'<p class="sub">Vul voor dit criterium ten minste één score in.</p>')+'</div>').join('');
+}
+function costChart() {
+  const items = analysis.alts.map((a,i)=>({label:nameOf(a,i),value:metrics(a).annual,color:colorOf(i)}));
+  const values = items.map(i=>i.value).filter(finite);
+  if (!values.length) return '<p class="sub">Vul de levensduur en kostenposten in om de jaarkosten te vergelijken.</p>';
+  const lower = Math.min(0,...values);
+  const upper = Math.max(0,...values);
+  return bars(items,upper===lower?1:upper,money,null,lower)
+    +'<div class="axis"><span>'+money(lower)+'</span><span>'+money(upper)+'</span></div>';
+}
+function riskMatrix() {
+  const results = analysis.alts.map(metrics);
+  return analysis.criteria.length ? table(['Criterium',...colNames()],analysis.criteria.map((c,i)=>
+    [escape(c.name),...results.map(m=>riskStatus(m.risks[i])+(finite(m.risks[i])?' <small>'+number(m.risks[i],1)+'</small>':''))]),'matrix')
+    : '<p class="sub">Voeg waarden toe bij Organisatie.</p>';
+}
+const live = (id,body) => '<div data-live="'+id+'">'+body+'</div>';
+const investmentSummary = i => {
+  const m = metrics(analysis.alts[i]);
+  if (m.annual===null) return '<p class="note">Vul de levensduur en bedragen in. Elk eindjaar moet tussen het startjaar en het einde van de levensduur liggen.</p>';
+  const band = [m.annual*(1-analysis.unc/100),m.annual*(1+analysis.unc/100)].sort((a,b)=>a-b);
+  return table(['Investering jaar 0','Netto contante waarde','Jaarlijks equivalente kosten','Bandbreedte jaarkosten'],[
+    [money(m.investment),money(m.ncw),money(m.annual),band.map(money).join(' – ')]
+  ])+'<details><summary>Jaarlijkse kasstromen</summary>'+table(['Jaar','Netto uitgaven'],m.cash.map((amount,y)=>[number(y),money(amount)]))+'</details>';
+};
+
+function ambitionChart() {
+  if (!analysis.criteria.length) return '<p class="sub">Voeg een criterium toe om het ambitieprofiel op te bouwen.</p>';
+  return analysis.criteria.map(c=>'<div class="chart-group"><h3>'+escape(c.name)+'</h3>'
+    +bars([{label:'Organisatie',value:c.generic,color:'#69758d'},{label:'Vraagstuk',value:c.target,color:'#12766f'}],5,v=>number(v,1),c.min)
+    +'</div>').join('');
+}
+function organization() {
+  const cols = [['name','Criterium'],['generic','Generieke ambitie',1,5],['target','Ambitie voor dit vraagstuk',1,5],['weight','Gewicht',0,5],['min','Minimum',1,5]];
+  return card('Organisatieprofiel',field('org',analysis.org,'Organisatie')+'<p></p>'+
+    table(cols.map(([,label])=>label).concat(''),analysis.criteria.map((c,i)=>
+      cols.map(([key,label,min,max])=>input('criteria.'+i+'.'+key,c[key],label+' bij criterium '+(i+1),min,max))
+        .concat(btn('remove-criterion:'+i,'Verwijderen','danger'))))+toolbar(btn('criterion','+ Criterium')),
+    'Gebruik een schaal van 1 tot 5. Met gewicht 0 telt een criterium niet mee in de gewogen prestatie.')
+    +card('Ambitieprofiel',live('ambition',ambitionChart()),'De verticale markering geeft het minimumniveau aan.');
+}
+function alternatives() {
+  return analysis.alts.map((a,i)=>card(dot(i)+escape(nameOf(a,i)),
+    '<div class="fields">'+field('alts.'+i+'.name',a.name,'Naam')+field('alts.'+i+'.life',a.life,'Levensduur in jaren',1,200,true,1)+'</div>'
+      +(analysis.alts.length>1 ? toolbar(btn('remove-alt:'+i,'Verwijderen','danger')):''))).join('')
+    +btn('alternative','+ Alternatief','primary');
+}
+function performance() {
+  return card('Prestatiebeoordeling', table(['Criterium','Ambitie','Minimum',...colNames()],analysis.criteria.map((c,i)=>
+    [escape(c.name),number(c.target,1),number(c.min,1),...analysis.alts.map((a,j)=>
+      input('alts.'+j+'.p.'+i,a.p[i],c.name+' bij '+nameOf(a,j),1,5,true))])),
+  'Scoor elk alternatief van 1 tot 5. De ambitie en het minimum komen uit het organisatieprofiel.')
+    +card('Prestaties per criterium',live('performance',performanceChart()),'De verticale markering geeft de ambitie voor dit vraagstuk aan.');
+}
+function register(kind) {
+  const risk = kind==='risk';
+  const items = risk?analysis.risks:analysis.opps;
+  const itemKey = risk?'risks':'opps';
+  const itemLabel = risk?'Risico':'Kans';
+  const cols = risk?['Alternatief','Kans (0–5)',...analysis.criteria.map(c=>escape(c.name))]:['Alternatief','Potentiële waarde (1–5)','Haalbaarheid (1–5)'];
+  const registers = items.map((item,i)=>'<div class="register">'+field(itemKey+'.'+i,item,itemLabel+' '+(i+1))
+    +table(cols,analysis.alts.map((a,j)=>{
+      const path = 'alts.'+j+(risk?'.r.':'.o.')+i+'.';
+      const alt = nameOf(a,j);
+      const fields = risk
+        ? [input(path+'chance',a.r[i].chance,'Kans bij '+alt,0,5,true),...a.r[i].effects.map((v,k)=>
+            input(path+'effects.'+k,v,analysis.criteria[k].name+' bij '+alt,0,5,true))]
+        : [input(path+'value',a.o[i].value,'Potentiële waarde bij '+alt,1,5,true),
+            input(path+'feas',a.o[i].feas,'Haalbaarheid bij '+alt,1,5,true)];
+      return [escape(alt),...fields];
+    }))+toolbar(btn('remove-'+kind+':'+i,'Verwijderen','danger'))+'</div>').join('');
+  return card(risk?'Risicoregister':'Kansenregister',registers+toolbar(btn(kind,'+ '+itemLabel)),risk
+    ? 'Scoor per alternatief de kans en per criterium het effect (0–5). De risicoscore is kans × effect. Laag is kleiner dan 6, middel kleiner dan 15 en hoog vanaf 15.'
+    : 'In de afweging tellen kansen mee met een waarde van ten minste 4 en een haalbaarheid van ten minste 3.')
+    +(risk?card('Hoogste risico per criterium',live('risk',riskMatrix())):'');
+}
+function costs() {
+  const parameters = card('Rekenparameters','<div class="fields">'+field('rate',analysis.rate,'Discontovoet (%)',0,30)
+    +field('unc',analysis.unc,'Onzekerheid jaarkosten (± %)',0,100)+'</div>');
+  return parameters+analysis.alts.map((a,i)=>card(dot(i)+escape(nameOf(a,i)),table(['Kostenpost','Bedrag (€)','Startjaar','Eindjaar','Elke … jaar',''],a.cost.map((c,j)=>{
+    const p='alts.'+i+'.cost.'+j+'.';
+    return [input(p+'name',c.name,'Kostenpost '+(j+1)),input(p+'amount',c.amount,'Bedrag',-1e12,1e12,true),
+      input(p+'start',c.start,'Startjaar',0,200,false,1),input(p+'end',c.end,'Eindjaar',0,200,false,1),
+      input(p+'interval',c.interval,'Interval',1,200,false,1),btn('remove-cost:'+i+':'+j,'Verwijderen','danger')];
+  }))+toolbar(btn('cost:'+i,'+ Kostenpost'))+live('cost-'+i,'<p></p>'+investmentSummary(i)),a.life===null
+    ? 'Levensduur invullen bij Alternatieven.' : 'Levensduur '+number(a.life)+' jaar. Gebruik jaar 0 voor de initiële investering.')).join('');
+}
+function decision() {
+  return card('Besluit vastleggen','<label for="decision">Voorkeursalternatief</label><select id="decision" data-path="decision">'
+    +'<option value="">Maak een keuze</option>'+analysis.alts.map((a,i)=>
+      '<option value="'+i+'" '+(analysis.decision===String(i)?'selected':'')+'>'+escape(nameOf(a,i))+'</option>').join('')
+    +'</select>'+area('reason',analysis.reason,'Argumentatie en voorwaarden'))
+    +card('Resultaten bij het besluit',comparison());
+}
+function tradeoff() {
+  return variantCards()+card('PRKK-vergelijking',comparison(),'De beslissing blijft bij de gebruiker. Beoordeel minimumeisen, budget en risicoacceptatie afzonderlijk.')
+    +'<div class="grid">'+card('Prestaties per criterium',performanceChart(),'De verticale markering geeft de ambitie aan.')
+    +'<div>'+card('Jaarlijks equivalente kosten',costChart(),'Contante kosten omgerekend naar een vast jaarbedrag over de levensduur van elk alternatief.')
+    +card('Hoogste risico per criterium',riskMatrix())+'</div></div>';
+}
+const views = [
+  ()=> (analysis.demo?'<p class="note">Je bekijkt een voorbeeldanalyse met fictieve scores. Gebruik Bestand → Nieuwe analyse voor je eigen vraagstuk.</p>':'')
+    +variantCards()+card('PRKK in één overzicht',comparison()),
+  organization,
+  ()=>card('Vraagstuk',field('name',analysis.name,'Naam van de analyse')+area('question',analysis.question,'Besluitvraag')
+    +area('context',analysis.context,'Context en randvoorwaarden')+field('budget',analysis.budget,'Investeringsbudget voor jaar 0 (€)',0,1e12,true)),
+  alternatives,
+  performance,
+  ()=>register('risk'),
+  costs,
+  ()=>register('opp'),
+  tradeoff,
+  decision
+];
+function render() {
+  document.querySelector('#nav').innerHTML = sections.map((title,i)=>
+    ([0,1,4,8].includes(i)?'<p>'+({0:'Analyse',1:'Voorbereiden',4:'Beoordelen',8:'Besluitvorming'})[i]+'</p>':'')
+    +'<button data-tab="'+i+'" '+(tab===i?'aria-current="page"':'')+'>'+lineIcon(i)+title+'</button>').join('');
+  document.querySelector('#trail').innerHTML = '<strong>Assetmanagement-besluitvormingsinstrument</strong> / '+sections[tab];
+  document.querySelector('#profile').innerHTML = '<span class="avatar" aria-hidden="true">'
+    +escape(profile.trim().split(/\s+/).slice(0,2).map(word=>word.charAt(0)).join('').toUpperCase()||'•')
+    +'</span>'+escape(profile||'Profiel');
+  const title = analysis.name.trim()||'Analyse zonder naam';
+  main.innerHTML = '<div class="heading"><div><h1>'+escape(tab===0?title:sections[tab])+'</h1>'
+    +'<p>'+escape(tab===0?analysis.question:title)+'</p></div>'
+    +(tab===0?btn('go-afweging','Naar afweging','primary'):tab===8?btn('go-besluit','Besluit vastleggen','primary'):'')+'</div>'
+    +views[tab]()+toolbar((tab>0?btn('prev','Vorige'):'')+(tab<9?btn('next','Volgende'):''));
+  save();
+}
+
+const newAlternative = (name='Nieuw alternatief') => ({name,life:null,p:analysis.criteria.map(()=>null),
+  r:analysis.risks.map(()=>({chance:null,effects:analysis.criteria.map(()=>null)})),
+  o:analysis.opps.map(()=>({value:null,feas:null})),cost:[]});
+function clearAnalysis() {
+  analysis = {org:analysis.org,name:'',question:'',context:'',budget:null,rate:analysis.rate,unc:analysis.unc,
+    criteria:analysis.criteria.map(c=>({...c})),risks:[],opps:[],alts:[],decision:'',reason:''};
+  analysis.alts.push(newAlternative('Alternatief A'),newAlternative('Alternatief B'));
+}
+function openDialog(title,body,close='Sluiten') {
+  dialog.innerHTML = '<h2 id="dialog-title">'+title+'</h2>'+body+toolbar(btn('close',close));
+  if (!dialog.open) dialog.showModal();
+}
+function requestReplace(mode) {
+  const texts = {
+    example:['Voorbeeld laden','Het voorbeeld vervangt de huidige analyse in deze browser.','Voorbeeld laden'],
+    blank:['Nieuwe analyse','De huidige invoer wordt vervangen. Het organisatieprofiel en de rekenparameters gaan mee.','Nieuwe analyse maken'],
+    import:['Analyse importeren','Het gekozen bestand vervangt de huidige analyse in deze browser.','Importeren']
+  };
+  const [title,body,label] = texts[mode];
+  openDialog(title,'<p>'+body+'</p>'+toolbar(btn('export','Huidige analyse exporteren')+btn('confirm-'+mode,label,'primary')),'Annuleren');
+}
+function download() {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(analysis,null,2)],{type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'AMBI-analyse.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+
+function refreshComputed() {
+  for (const target of main.querySelectorAll('[data-live]')) {
+    const key = target.dataset.live;
+    if (key==='ambition') target.innerHTML=ambitionChart();
+    if (key==='performance') target.innerHTML=performanceChart();
+    if (key==='risk') target.innerHTML=riskMatrix();
+    if (key.startsWith('cost-')) {
+      const wasOpen = target.querySelector('details')?.open;
+      target.innerHTML='<p></p>'+investmentSummary(Number(key.slice(5)));
+      if (wasOpen && target.querySelector('details')) target.querySelector('details').open=true;
+    }
+  }
+  pendingRefresh = false;
+}
+document.addEventListener('change',event=>{
+  const target = event.target;
+  const path = target.dataset.path;
+  if (!path) return;
+  const keys = path.split('.');
+  const container = keys.slice(0,-1).reduce((obj,key)=>obj[key],analysis);
+  let value = target.value;
+  if (target.type==='number') {
+    if (target.validity.badInput) {
+      target.value=container[keys.at(-1)] ?? '';
+      return;
+    }
+    value = value==='' && target.dataset.nullable ? null : Math.max(Number(target.min),Math.min(Number(target.max),Number(value)));
+    if (value!==null && target.step==='1') value=Math.round(value);
+    target.value=value??'';
+  }
+  container[keys.at(-1)] = value;
+  save();
+  pendingRefresh = true;
+  setTimeout(()=>{if(pendingRefresh) refreshComputed();},180);
+});
+
+let stagedImport = null;
+upload.addEventListener('change',async ()=>{
+  const file = upload.files[0];
+  upload.value = '';
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!validAnalysis(parsed)) throw Error('Ongeldig bestand');
+    stagedImport = parsed;
+    requestReplace('import');
+  } catch {
+    stagedImport = null;
+    openDialog('Importeren niet gelukt','<p>Kies een geldig JSON-exportbestand uit AMBI v0.2 of v0.3.</p>');
+  }
+});
+function updateModel(action,i,j) {
+  if (action==='criterion') {
+    analysis.criteria.push({name:'Nieuw criterium',generic:3,target:3,weight:1,min:1});
+    for (const a of analysis.alts) {
+      a.p.push(null);
+      a.r.forEach(r=>r.effects.push(null));
+    }
+  }
+  if (action==='remove-criterion') {
+    analysis.criteria.splice(i,1);
+    for (const a of analysis.alts) {
+      a.p.splice(i,1);
+      a.r.forEach(r=>r.effects.splice(i,1));
+    }
+  }
+  if (action==='alternative') analysis.alts.push(newAlternative());
+  if (action==='remove-alt' && analysis.alts.length>1) {
+    analysis.alts.splice(i,1);
+    if (analysis.decision===String(i)) analysis.decision='';
+    else if (analysis.decision!=='' && Number(analysis.decision)>i) analysis.decision=String(Number(analysis.decision)-1);
+  }
+  if (action==='risk') {
+    analysis.risks.push('Nieuw risico');
+    analysis.alts.forEach(a=>a.r.push({chance:null,effects:analysis.criteria.map(()=>null)}));
+  }
+  if (action==='remove-risk') {
+    analysis.risks.splice(i,1);
+    analysis.alts.forEach(a=>a.r.splice(i,1));
+  }
+  if (action==='opp') {
+    analysis.opps.push('Nieuwe kans');
+    analysis.alts.forEach(a=>a.o.push({value:null,feas:null}));
+  }
+  if (action==='remove-opp') {
+    analysis.opps.splice(i,1);
+    analysis.alts.forEach(a=>a.o.splice(i,1));
+  }
+  if (action==='cost') analysis.alts[i].cost.push({name:'Nieuwe kostenpost',amount:null,start:0,end:0,interval:1});
+  if (action==='remove-cost') analysis.alts[i].cost.splice(j,1);
+}
+
+function navigate(index) {
+  tab = Math.max(0,Math.min(sections.length-1,index));
+  render();
+  window.scrollTo(0,0);
+  const heading = main.querySelector('h1');
+  heading.tabIndex = -1;
+  heading.focus({preventScroll:true});
+}
+document.addEventListener('click',event=>{
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.tab!==undefined) return navigate(Number(button.dataset.tab));
+  const [action,i,j] = (button.dataset.action||'').split(':');
+  switch(action) {
+    case 'go-afweging': return navigate(8);
+    case 'go-besluit': return navigate(9);
+    case 'prev': return navigate(tab-1);
+    case 'next': return navigate(tab+1);
+    case 'files': return openDialog('Analysebestand',toolbar(btn('blank','Nieuwe analyse','primary')+btn('import','JSON importeren')
+      +btn('export','JSON exporteren')+btn('print','Afdrukken / PDF')+btn('example','Voorbeeld laden')));
+    case 'profile': return openDialog('Lokaal profiel',
+      '<p class="sub">Je naam wordt in deze browser bewaard. Dit prototype gebruikt lokale opslag.</p><label for="profile-name">Naam</label>'
+      +'<input id="profile-name" type="text" maxlength="60" value="'+escape(profile)+'">'+toolbar(btn('save-profile','Opslaan','primary')));
+    case 'save-profile':
+      profile=document.querySelector('#profile-name').value.trim();
+      dialog.close();
+      return render();
+    case 'close': return dialog.close();
+    case 'export': return download();
+    case 'import': return upload.click();
+    case 'print':
+      dialog.close();
+      render();
+      return window.print();
+    case 'blank':
+    case 'example': return requestReplace(action);
+    case 'confirm-example':
+      analysis={...example(),demo:true};
+      dialog.close();
+      return navigate(0);
+    case 'confirm-blank':
+      clearAnalysis();
+      dialog.close();
+      return navigate(2);
+    case 'confirm-import':
+      if (!stagedImport) return;
+      analysis=stagedImport;
+      stagedImport=null;
+      dialog.close();
+      return navigate(0);
+    default:
+      if (!action) return;
+      updateModel(action,Number(i),Number(j));
+      render();
+  }
+});
+analysis.demo ??= analysis.name==='Brug De Zeepoort';
+render();
+</script>
+</body>
+</html>
